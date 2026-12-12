@@ -1,0 +1,1329 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dungeon Lab 3D</title>
+<style>
+:root{--bg:#0b1220;--panel:#111b2c;--panel2:#16233a;--line:#25364f;--txt:#e8f1f8;--mut:#8fb0c4;--acc:#5eead4;--acc2:#8b5cf6;--warn:#ffd166}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;color:var(--txt);overflow:hidden;
+  background:radial-gradient(1200px 700px at 70% -10%,#1b2d52 0,transparent 60%),var(--bg);
+  font:14px/1.5 "Inter","Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 14px}
+#bar1{background:linear-gradient(180deg,#18263d,#121d30);border-bottom:1px solid var(--line)}
+#bar2{background:#0f192a;border-bottom:1px solid var(--line);padding:6px 14px;font-size:13px}
+.bar>span{color:var(--mut);font-size:12px}
+.sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+button,select,input[type=number]{font:inherit;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:5px 12px;cursor:pointer;transition:.15s}
+button{background:var(--panel2)}
+button:hover{border-color:var(--acc);background:#1c2d49;transform:translateY(-1px);box-shadow:0 4px 14px rgba(94,234,212,.12)}
+button:active{transform:none}
+button.pri{background:linear-gradient(135deg,#14b8a6,#6366f1);border:0;color:#fff;font-weight:600;box-shadow:0 4px 16px rgba(99,102,241,.35)}
+button.pri:hover{filter:brightness(1.12);box-shadow:0 6px 20px rgba(99,102,241,.5)}
+button.ghost{background:transparent}
+select{background:var(--panel2);padding:5px 8px}
+select:focus,input:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+input[type=number]{background:#0b1424;width:100%;cursor:text;padding:6px 8px}
+label.chk{display:inline-flex;align-items:center;gap:5px;margin-right:6px;cursor:pointer;white-space:nowrap;color:#cfe3ee}
+input[type=checkbox]{accent-color:var(--acc);width:15px;height:15px}
+#main{flex:1;display:flex;min-height:0}
+#panel{width:270px;flex:none;background:var(--panel);border-right:1px solid var(--line);padding:14px;overflow-y:auto}
+#panel::-webkit-scrollbar{width:8px}#panel::-webkit-scrollbar-thumb{background:#26384f;border-radius:4px}
+#panel h1{margin:0 0 12px;font-size:18px;letter-spacing:1.5px;font-weight:800;
+  background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.card>h3{margin:0 0 6px;font-size:12px;font-weight:600;color:var(--mut);letter-spacing:1px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}
+.grid2 span{display:block;font-size:12px;color:var(--mut)}
+.sl{margin:7px 0} .sl .t{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+.sl .t b{color:var(--acc);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--acc);height:18px}
+.full{width:100%;margin:3px 0;padding:8px}
+#stats,#sstats{white-space:pre-line;font-size:12.5px;margin:2px 0;font-variant-numeric:tabular-nums}
+#stats{color:var(--mut);columns:2;column-gap:10px}
+#sstats{color:var(--warn)}
+#legend{font-size:12px;color:#b9cfdc;white-space:pre-line;line-height:1.7}
+#wrap{flex:1;position:relative;min-width:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:0;cursor:grab}
+canvas:active{cursor:grabbing}
+#modal{position:fixed;inset:0;background:rgba(4,8,16,.7);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:9}
+#modal .box{background:linear-gradient(180deg,#17253c,#111b2c);border:1px solid #2c4262;border-radius:16px;padding:22px 26px;min-width:320px;max-width:92vw;max-height:90vh;overflow:auto;box-shadow:0 24px 80px rgba(0,0,0,.6);animation:pop .18s ease-out}
+@keyframes pop{from{opacity:0;transform:scale(.95) translateY(8px)}}
+#modal h2{margin:0 0 12px;font-size:20px;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+#modal .body{white-space:pre-line;line-height:1.7}
+#modal .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+#modal .btns button:first-child{background:linear-gradient(135deg,#14b8a6,#6366f1);border:0;color:#fff;font-weight:600}
+table{border-collapse:separate;border-spacing:0;margin:6px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+td,th{padding:7px 16px;text-align:center;border-bottom:1px solid var(--line)} tr:last-child td{border-bottom:0}
+th{background:#1c2d49;color:var(--acc);font-weight:600}
+#intro{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;text-align:center;
+  background:radial-gradient(900px 600px at 50% 30%,#23386b 0,#0b1220 70%);overflow:hidden;transition:opacity .5s}
+#intro.gone{opacity:0;pointer-events:none}
+#intro .cubes i{position:absolute;bottom:-60px;width:var(--s);height:var(--s);left:var(--l);border-radius:6px;
+  background:linear-gradient(135deg,rgba(94,234,212,.35),rgba(139,92,246,.35));border:1px solid rgba(255,255,255,.18);
+  animation:rise var(--d) linear infinite;animation-delay:var(--w);transform:rotate(15deg)}
+@keyframes rise{to{transform:translateY(-120vh) rotate(260deg)}}
+#intro .in{position:relative;padding:20px;max-width:640px}
+#intro h1{margin:0;font-size:clamp(26px,6vw,60px);white-space:nowrap;letter-spacing:4px;font-weight:900;
+  background:linear-gradient(90deg,#5eead4,#8b5cf6,#f472b6,#5eead4);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
+@keyframes shine{to{background-position:300% 0}}
+#intro p{color:#9fc0d4;margin:10px 0 26px;font-size:16px}
+#intro .chips{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#intro .chips button{padding:12px 22px;font-size:16px;border-radius:12px;font-weight:700}
+#intro .chips small{display:block;font-weight:400;font-size:11px;opacity:.8}
+#intro .sub{margin-top:22px;display:flex;gap:14px;justify-content:center;font-size:13px}
+#intro .keys{margin-top:28px;color:#6f8ea3;font-size:12px;line-height:1.8}
+#dpad{position:absolute;left:14px;bottom:44px;display:none;grid-template-columns:repeat(3,52px);gap:6px;z-index:3;user-select:none;touch-action:none}
+#dpad button{height:52px;border-radius:14px;font-size:20px;padding:0;background:rgba(17,27,44,.78)}
+#dpad2{position:absolute;right:14px;bottom:44px;display:none;flex-direction:column;gap:6px;z-index:3}
+#dpad2 button{width:52px;height:52px;padding:0;border-radius:14px;font-size:18px;background:rgba(17,27,44,.78)}
+@media(pointer:coarse){#dpad{display:grid}#dpad2{display:flex}}
+@media(max-width:760px){#panel{display:none}}
+</style>
+</head>
+<body>
+<div id="bar1" class="bar">
+  <span>演算法</span><select id="alg"><option>A*</option><option>Dijkstra</option><option>BFS</option></select>
+  <span>主題</span><select id="theme"></select>
+  <span class="sep"></span><button id="bSearch" class="pri">🔍 尋路</button><button id="bCompare">📊 比較</button><button id="bTreasure">💎 尋寶路線</button><button id="bWalk">🚶 角色移動</button>
+  <span class="sep"></span><button id="bPlay" class="pri">🎮 遊玩模式</button><button id="bFP">👁 第一人稱 V</button>
+  <span class="sep"></span><button id="bSave" class="ghost">💾 儲存</button><button id="bLoad" class="ghost">📂 載入</button><input id="file" type="file" accept=".json,application/json" hidden>
+</div>
+<div id="bar2" class="bar">
+  <label class="chk"><input type="checkbox" id="fx" checked>動態特效</label>
+  <label class="chk"><input type="checkbox" id="warfog">戰爭迷霧</label>
+  <label class="chk"><input type="checkbox" id="torch">手電筒 F</label>
+  <label class="chk"><input type="checkbox" id="avoid" checked>尋路避開陷阱</label>
+  <label class="chk"><input type="checkbox" id="sound" checked>音效</label>
+  <span class="sep"></span><button id="bHint">💡 提示 H</button><button id="bRadar">📡 寶石雷達 G</button><button id="bDetect">⚠ 陷阱偵測 T</button><span class="sep"></span>
+  <span>難度</span><select id="diff"></select><button id="bDiff">⚙ 難度設定</button>
+</div>
+<div id="main">
+  <div id="panel">
+    <h1>DUNGEON LAB 3D</h1>
+    <div class="card"><h3>地圖尺寸</h3><div class="grid2">
+      <div><span>X 長度</span><input type="number" id="sx" value="21" min="2" max="24"></div>
+      <div><span>Y 寬度</span><input type="number" id="sy" value="21" min="2" max="24"></div>
+      <div><span>Z 高度</span><input type="number" id="sz" value="9" min="2" max="16"></div>
+      <div><span>Seed 種子</span><input type="number" id="seed" value="42"></div>
+    </div></div>
+    <div class="card"><h3>參數</h3><div id="sliders"></div></div>
+    <button class="full pri" id="bGen">✨ 生成地圖</button>
+    <button class="full" id="bSeed">🎲 隨機種子</button>
+    <button class="full" id="bReset">🎯 重設視角</button>
+    <div class="card" style="margin-top:10px"><h3>地圖資訊</h3><div id="stats"></div></div>
+    <button class="full pri" id="bRun">▶ 執行所選演算法</button>
+    <button class="full" id="bClear">清除搜尋</button>
+    <div class="card" style="margin-top:10px"><h3>搜尋結果</h3><div id="sstats">尚未搜尋</div></div>
+    <div class="card"><h3>圖例</h3><div id="legend">綠：起點　紅：終點　鑽石：寶石
+藍：探索　黃：路徑　粉：角色
+紅方塊：尖刺　紫方塊：傳送陷阱
+橘色梯子：上下樓只能走梯子
+道具：粉=生命 白=提示 藍=盾牌
+　　橙=沙漏 綠=透視 米=地圖
+拖曳旋轉／滾輪縮放</div></div>
+  </div>
+  <div id="wrap"><canvas id="cv" tabindex="0"></canvas>
+    <div id="dpad"><span></span><button data-k="w">▲</button><span></span><button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button></div>
+    <div id="dpad2"><button data-k="e">⬆</button><button data-k="q">⬇</button></div></div>
+</div>
+<div id="intro"><div class="cubes" id="icubes"></div><div class="in">
+  <h1>DUNGEON LAB 3D</h1><p>在立體迷宮中尋找梯子、避開陷阱、收集寶石，抵達終點！</p>
+  <div class="chips" id="ichips"></div>
+  <div class="sub"><button class="ghost" id="iLook">🔭 先隨便看看</button></div>
+  <div class="keys">WASD 移動　Q/E 上下樓（走梯子）　V 第一人稱　H/G/T 提示　F 手電筒</div>
+</div></div>
+<div id="modal"><div class="box"><h2 id="mTitle"></h2><div class="body" id="mBody"></div><div class="btns" id="mBtns"></div></div></div>
+
+<script>
+'use strict';
+/* ======================================================================
+   Dungeon Lab 3D（網頁版）：3D 立體迷宮生成 + A* / Dijkstra / BFS 尋路 + 遊玩模式
+   單一 HTML 檔，無外部相依。座標格式：(x, y, z)，z 為樓層（向上）。
+   ====================================================================== */
+const $ = id => document.getElementById(id);
+const V = id => +$(id).value;
+const C = id => $(id).checked;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* ---------------- 亂數（可指定 seed，結果可重現） ---------------- */
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function makeRng(seed) {
+  const r = mulberry32((seed | 0) || 1);
+  return {
+    next: r,
+    int: n => Math.floor(r() * n),
+    pick: a => a[Math.floor(r() * a.length)],
+    shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; },
+  };
+}
+
+/* ---------------- 常數 ---------------- */
+const DIRS = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+const FACES = [ // [頂點索引, 外法向量]
+  [[0,3,2,1],[0,0,-1]], [[4,5,6,7],[0,0,1]], [[0,1,5,4],[0,-1,0]],
+  [[3,7,6,2],[0,1,0]], [[0,4,7,3],[-1,0,0]], [[1,2,6,5],[1,0,0]],
+];
+const VERTS = [[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]];
+const FACE_LIGHT = [0.45, 1.0, 0.68, 0.68, 0.84, 0.84];
+const THEMES = {
+  '深邃地牢': {bg_top:'#0a101c',bg_bottom:'#1c2c46',wall_low:'#34445e',wall_high:'#9ab5d0',explored:'#398ed0',path:'#ffd166',start:'#39d9a4',goal:'#ff657c',gem:'#6df7ff',player:'#f49aff',floor:'#121c2e',grid:'#22344f',edge:'#1b2a3d'},
+  '幽暗森林': {bg_top:'#08140d',bg_bottom:'#1d3a29',wall_low:'#2f4a26',wall_high:'#a3d16c',explored:'#3fb0a8',path:'#ffe08a',start:'#7dffb2',goal:'#ff7a59',gem:'#ff9be8',player:'#ffffff',floor:'#0f2216',grid:'#1f3d2a',edge:'#14261a'},
+  '熔岩洞窟': {bg_top:'#160707',bg_bottom:'#4a1c10',wall_low:'#3c2222',wall_high:'#d0603e',explored:'#ffa23a',path:'#fff1a0',start:'#5cf2c0',goal:'#7dd3ff',gem:'#9cff6b',player:'#ffffff',floor:'#240d0b',grid:'#4a2018',edge:'#2a1210'},
+  '霓虹賽博': {bg_top:'#07030f',bg_bottom:'#2a0e50',wall_low:'#241552',wall_high:'#b15cff',explored:'#18d2ff',path:'#fffb7d',start:'#39ffb0',goal:'#ff3d7f',gem:'#ff4fd8',player:'#ffffff',floor:'#120726',grid:'#3a1b72',edge:'#1a0d3a'},
+};
+const TRAP_COLORS = {spike: '#ff4d4d', warp: '#b86bff'};
+const LADDER_RAIL = '#ff8a1f', LADDER_RUNG = '#ffd37a', HINT_COLOR = '#d6fff0';
+const ITEMS = {
+  heart:  ['#ff5f8a', '生命藥水'], scroll: ['#ffffff', '提示卷軸'], shield: ['#3a6bff', '盾牌'],
+  clock:  ['#ffa43a', '沙漏'],     eye:    ['#b7ff4a', '透視之眼'], map:    ['#d9c2a0', '地圖碎片'],
+};
+const ITEM_BAG = [...Array(3).fill('heart'), ...Array(3).fill('scroll'), ...Array(2).fill('shield'),
+                  ...Array(2).fill('clock'), ...Array(2).fill('eye'), ...Array(2).fill('map')];
+const TRAP_DETECT_RADIUS = 5, HINT_CELLS = 6, HINT_PENALTY = 30, ITEM_EYE_RADIUS = 6, ITEM_MAP_RADIUS = 7, FP_RANGE = 8;
+const DIFFICULTIES = {
+  '簡單': {items:10, gems:10, traps:3,  hp:5, reveal:3, fogr:5, hints:10, limit:0,   warfog:false, torch:false},
+  '普通': {items:6,  gems:8,  traps:5,  hp:3, reveal:2, fogr:3, hints:5,  limit:0,   warfog:false, torch:false},
+  '困難': {items:3,  gems:6,  traps:10, hp:3, reveal:1, fogr:3, hints:2,  limit:240, warfog:true,  torch:false},
+  '地獄': {items:1,  gems:4,  traps:16, hp:1, reveal:1, fogr:2, hints:0,  limit:150, warfog:true,  torch:true},
+};
+
+/* ---------------- 顏色工具 ---------------- */
+const rgbCache = new Map();
+function hexRgb(c) {
+  let v = rgbCache.get(c);
+  if (!v) { v = [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]; rgbCache.set(c, v); }
+  return v;
+}
+const h2 = n => (n < 16 ? '0' : '') + n.toString(16);
+function mix(c1, c2, t) {
+  const a = hexRgb(c1), b = hexRgb(c2);
+  return '#' + h2(Math.floor(a[0] + (b[0] - a[0]) * t)) + h2(Math.floor(a[1] + (b[1] - a[1]) * t)) + h2(Math.floor(a[2] + (b[2] - a[2]) * t));
+}
+function shade(c, k) {
+  if (k <= 1) { const [r, g, b] = hexRgb(c); return '#' + h2(Math.floor(r * k)) + h2(Math.floor(g * k)) + h2(Math.floor(b * k)); }
+  return mix(c, '#ffffff', Math.min(k - 1, 1));
+}
+function snap(vx, vy) { return Math.abs(vx) >= Math.abs(vy) ? [vx > 0 ? 1 : -1, 0, 0] : [0, vy > 0 ? 1 : -1, 0]; }
+
+/* ======================================================================
+   地圖資料
+   ====================================================================== */
+let M = null;   // 目前的地圖
+const idOf = (x, y, z) => x + M.sx * (y + M.sy * z);
+const cx = id => id % M.sx, cy = id => ((id / M.sx) | 0) % M.sy, cz = id => (id / (M.sx * M.sy)) | 0;
+const inb = (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < M.sx && y < M.sy && z < M.sz;
+
+/** 立體迷宮：DFS 每隔一格挖通道，再依 loops（0～1）比例打通牆壁形成捷徑。 */
+function generateMaze(sx, sy, sz, loops, seed) {
+  const rng = makeRng(seed), N = sx * sy * sz, id = (x, y, z) => x + sx * (y + sy * z);
+  const opened = new Uint8Array(N), seen = new Uint8Array(N);
+  opened[0] = seen[0] = 1;
+  const stack = [[0, 0, 0]];
+  while (stack.length) {
+    const [x, y, z] = stack[stack.length - 1], opts = [];
+    for (const d of DIRS) {
+      const qx = x + 2 * d[0], qy = y + 2 * d[1], qz = z + 2 * d[2];
+      if (qx >= 0 && qy >= 0 && qz >= 0 && qx < sx && qy < sy && qz < sz && !seen[id(qx, qy, qz)]) opts.push(d);
+    }
+    if (!opts.length) { stack.pop(); continue; }
+    const d = rng.pick(opts), q = [x + 2 * d[0], y + 2 * d[1], z + 2 * d[2]];
+    opened[id(x + d[0], y + d[1], z + d[2])] = 1;
+    opened[id(...q)] = 1; seen[id(...q)] = 1;
+    stack.push(q);
+  }
+  const goal = [sx - 1, sy - 1, sz - 1], p = goal.map(v => v - v % 2);   // 偶數尺寸時補一條通道連到終點
+  for (let i = 0; i < 3; i++) while (p[i] < goal[i]) { p[i]++; opened[id(...p)] = 1; }
+  if (loops > 0) {
+    const cand = [];
+    for (let z = 0; z < sz; z++) for (let y = 0; y < sy; y++) for (let x = 0; x < sx; x++) {
+      if (opened[id(x, y, z)] || (x % 2) + (y % 2) + (z % 2) !== 1) continue;
+      for (let i = 0; i < 3; i++) {
+        const a = [x, y, z], b = [x, y, z]; a[i]++; b[i]--;
+        if (a[i] < [sx, sy, sz][i] && b[i] >= 0 && opened[id(...a)] && opened[id(...b)]) { cand.push(id(x, y, z)); break; }
+      }
+    }
+    rng.shuffle(cand);
+    for (const c of cand.slice(0, Math.floor(cand.length * loops))) opened[c] = 1;
+  }
+  const wall = new Uint8Array(N);
+  for (let i = 0; i < N; i++) wall[i] = opened[i] ? 0 : 1;
+  return {wall, start: 0, goal: id(sx - 1, sy - 1, sz - 1)};
+}
+
+/** 鄰居（支援梯子規則）。ladder=null 代表垂直移動不受限。 */
+function nbrs(p, wall, ladder, size, blocked) {
+  const [sx, sy, sz] = size, x = p % sx, y = ((p / sx) | 0) % sy, z = (p / (sx * sy)) | 0, out = [];
+  for (const d of DIRS) {
+    const qx = x + d[0], qy = y + d[1], qz = z + d[2];
+    if (qx < 0 || qy < 0 || qz < 0 || qx >= sx || qy >= sy || qz >= sz) continue;
+    const q = qx + sx * (qy + sy * qz);
+    if (wall[q] || (blocked && blocked.has(q))) continue;
+    if (d[2] && ladder && !ladder[d[2] > 0 ? p : q]) continue;
+    out.push(q);
+  }
+  return out;
+}
+
+/** 放梯子：先用最少的梯子（並查集）讓各樓層區域重新連通，再額外多放幾座形成捷徑。 */
+function buildLadders(sx, sy, sz, wall, start, seed) {
+  const rng = makeRng(seed + 3), N = sx * sy * sz, size = [sx, sy, sz];
+  const reach = new Uint8Array(N), q = [start];
+  reach[start] = 1;
+  for (let h = 0; h < q.length; h++) for (const n of nbrs(q[h], wall, null, size)) if (!reach[n]) { reach[n] = 1; q.push(n); }
+  const parent = new Int32Array(N).map((_, i) => i);
+  const find = a => { while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; };
+  const layer = sx * sy;
+  for (let i = 0; i < N; i++) {
+    if (!reach[i]) continue;
+    const x = i % sx, y = ((i / sx) | 0) % sy;
+    if (x + 1 < sx && reach[i + 1]) parent[find(i + 1)] = find(i);
+    if (y + 1 < sy && reach[i + sx]) parent[find(i + sx)] = find(i);
+  }
+  const cands = [];
+  for (let i = 0; i + layer < N; i++) if (reach[i] && reach[i + layer]) cands.push(i);
+  rng.shuffle(cands);
+  const ladder = new Uint8Array(N), left = [];
+  for (const c of cands) {
+    const a = find(c), b = find(c + layer);
+    if (a !== b) { parent[a] = b; ladder[c] = 1; } else left.push(c);
+  }
+  for (const c of left.slice(0, 2 * Math.max(0, sz - 1))) ladder[c] = 1;
+  return ladder;
+}
+
+/* ---------------- 尋路 ---------------- */
+class Heap {
+  constructor() { this.a = []; }
+  less(i, j) { const x = this.a[i], y = this.a[j]; return x[0] < y[0] || (x[0] === y[0] && x[1] < y[1]); }
+  push(k1, k2, v) {
+    const a = this.a; a.push([k1, k2, v]);
+    let i = a.length - 1;
+    while (i > 0) { const p = (i - 1) >> 1; if (!this.less(i, p)) break; [a[i], a[p]] = [a[p], a[i]]; i = p; }
+  }
+  pop() {
+    const a = this.a, top = a[0], last = a.pop();
+    if (a.length) {
+      a[0] = last;
+      let i = 0;
+      for (;;) {
+        let l = 2 * i + 1, r = l + 1, m = i;
+        if (l < a.length && this.less(l, m)) m = l;
+        if (r < a.length && this.less(r, m)) m = r;
+        if (m === i) break;
+        [a[i], a[m]] = [a[m], a[i]]; i = m;
+      }
+    }
+    return top;
+  }
+  get size() { return this.a.length; }
+}
+
+/** 回傳 {path, order}；order 為依序探索的格子。blocked：額外當作牆的格子集合。 */
+function solve(alg, src, dst, blocked) {
+  const {wall, ladder} = M, size = [M.sx, M.sy, M.sz];
+  if (wall[src] || wall[dst] || (blocked && (blocked.has(src) || blocked.has(dst)))) return {path: [], order: []};
+  const gx = cx(dst), gy = cy(dst), gz = cz(dst);
+  const h = p => Math.abs(cx(p) - gx) + Math.abs(cy(p) - gy) + Math.abs(cz(p) - gz);
+  const cost = new Map([[src, 0]]), parent = new Map(), order = [];
+  const build = p => { const path = [p]; while (p !== src) { p = parent.get(p); path.push(p); } return path.reverse(); };
+  if (alg === 'BFS') {
+    const queue = [src];
+    for (let i = 0; i < queue.length; i++) {
+      const p = queue[i]; order.push(p);
+      if (p === dst) return {path: build(p), order};
+      for (const q of nbrs(p, wall, ladder, size, blocked)) if (!cost.has(q)) { cost.set(q, cost.get(p) + 1); parent.set(q, p); queue.push(q); }
+    }
+    return {path: [], order};
+  }
+  const heap = new Heap(), done = new Set(), astar = alg === 'A*';
+  heap.push(astar ? h(src) : 0, 0, src);
+  while (heap.size) {
+    const [, , p] = heap.pop();
+    if (done.has(p)) continue;
+    done.add(p); order.push(p);
+    if (p === dst) return {path: build(p), order};
+    const g = cost.get(p);
+    for (const q of nbrs(p, wall, ladder, size, blocked)) {
+      if (g + 1 < (cost.has(q) ? cost.get(q) : Infinity)) {
+        cost.set(q, g + 1); parent.set(q, p);
+        heap.push(astar ? g + 1 + h(q) : g + 1, astar ? -(g + 1) : 0, q);
+      }
+    }
+  }
+  return {path: [], order};
+}
+
+function reachableCells() {
+  const size = [M.sx, M.sy, M.sz], seen = new Set([M.start]), q = [M.start];
+  for (let i = 0; i < q.length; i++) for (const n of nbrs(q[i], M.wall, M.ladder, size)) if (!seen.has(n)) { seen.add(n); q.push(n); }
+  return seen;
+}
+
+/* ======================================================================
+   遊戲狀態
+   ====================================================================== */
+const G = {
+  yaw: 0.75, pitch: 0.48, zoom: 1,
+  fp: false, fpYaw: 0, fpPitch: 0, fpZoom: 1, yawGoal: null, cam: null,
+  explored: new Set(), path: [], result: null, order: [], orderIdx: new Map(), animIdx: 0, anim: null, elapsed: 0,
+  actor: null, actorJob: null, actorIdx: 0,
+  playing: false, hp: 3, steps: 0, score: 0, tPlay: 0, shield: 0,
+  hintsLeft: null, hintsUsed: 0, hintCells: [], hintUntil: 0, hintMsg: null, routeAvoided: false,
+  seen: new Set(), trapSeen: new Set(),
+  gems: new Set(), items: new Map(),
+  msg: null, dirty: true, t0: performance.now() / 1000, last: performance.now() / 1000,
+  layer: 99, parts: [], flash: null, sp: null, dust: Array.from({length: 46}, () => [Math.random(), Math.random(), 0.4 + Math.random() * 1.6, Math.random() * 6.28]),
+};
+const now = () => performance.now() / 1000;
+const dirty = () => { G.dirty = true; };
+
+/* ---------------- 音效（Web Audio 即時合成） ---------------- */
+let AC = null;
+function ac() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = false; } }
+  if (AC && AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function tone(f, d, o = {}) {
+  const c = ac(); if (!c) return;
+  const t0 = c.currentTime + (o.delay || 0), osc = c.createOscillator(), g = c.createGain();
+  osc.type = o.type || 'sine';
+  osc.frequency.setValueAtTime(f, t0);
+  if (o.end) osc.frequency.exponentialRampToValueAtTime(o.end, t0 + d);
+  g.gain.setValueAtTime(o.vol || 0.15, t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+  osc.connect(g); g.connect(c.destination); osc.start(t0); osc.stop(t0 + d + 0.02);
+}
+const SND = {
+  step: () => tone(110, 0.06, {type: 'triangle', vol: 0.18}),
+  bump: () => tone(70, 0.12, {type: 'sawtooth', vol: 0.18}),
+  gem: () => { tone(880, 0.07); tone(1320, 0.16, {delay: 0.07}); },
+  hint: () => { tone(1175, 0.06); tone(1568, 0.14, {delay: 0.06}); },
+  item: () => { tone(660, 0.05); tone(990, 0.05, {delay: 0.05}); tone(1320, 0.14, {delay: 0.1}); },
+  climb: () => tone(180, 0.1, {type: 'triangle', end: 300, vol: 0.2}),
+  hurt: () => tone(330, 0.26, {type: 'square', end: 110, vol: 0.12}),
+  warp: () => tone(200, 0.35, {end: 1500}),
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i === 3 ? 0.35 : 0.12, {delay: i * 0.12})),
+  lose: () => [392, 330, 262].forEach((f, i) => tone(f, i === 2 ? 0.45 : 0.18, {delay: i * 0.18})),
+};
+const play = n => { if (C('sound')) SND[n](); };
+
+/* ---------------- 難度 ---------------- */
+const CTRL = {items: 'items', gems: 'gems', traps: 'traps', hp: 'hp', reveal: 'reveal', fogr: 'fogr', hints: 'hints', limit: 'limit', warfog: 'warfog', torch: 'torch'};
+function settings() {
+  const s = {};
+  for (const [k, id] of Object.entries(CTRL)) s[k] = typeof DIFFICULTIES['普通'][k] === 'boolean' ? C(id) : V(id);
+  return s;
+}
+function difficultyName() {
+  const cur = settings();
+  for (const [name, p] of Object.entries(DIFFICULTIES)) if (Object.keys(p).every(k => cur[k] === p[k])) return name;
+  return '自訂';
+}
+function multiplier() {
+  const s = settings();
+  let m = 1 - 0.02 * Math.min(s.items, 20) + 0.04 * s.traps + 0.15 * (3 - s.hp) + 0.1 * (2 - s.reveal) - 0.02 * Math.min(s.hints, 20);
+  if (s.warfog) m += 0.3 + 0.05 * (3 - s.fogr);
+  if (s.torch) m += 0.3;
+  if (s.limit > 0) m += 0.2;
+  return clamp(m, 0.3, 3);
+}
+function setCtl(id, v) {
+  const el = $(id);
+  if (el.type === 'checkbox') el.checked = v; else { el.value = v; el.dispatchEvent(new Event('input')); }
+}
+function applyDifficulty(name) {
+  const p = DIFFICULTIES[name]; if (!p) return;
+  for (const [k, id] of Object.entries(CTRL)) setCtl(id, p[k]);
+  generate();
+  refreshDiff();
+  banner(`難度：${name}（已重新生成地圖）`, '#ffe08a', 2);
+}
+function refreshDiff() {
+  $('diff').value = difficultyName() === '自訂' ? '自訂' : difficultyName();
+  const l = $('dlabel'); if (l) l.textContent = `目前難度：${difficultyName()}　難度係數 ×${multiplier().toFixed(2)}`;
+  dirty();
+}
+
+/* ======================================================================
+   地圖安裝 / 生成
+   ====================================================================== */
+function installMap(m) {
+  M = m;
+  const {sx, sy, sz, wall} = M, N = sx * sy * sz;
+  M.N = N;
+  // 牆壁外露面（被相鄰牆擋住的面略過；頂面被擋住時標記為 cap，Z 切片時才需要）
+  const faces = [];
+  M.exposed = new Array(N).fill(null);
+  M.shell = new Array(N).fill(null);
+  for (let z = 0; z < sz; z++) for (let y = 0; y < sy; y++) for (let x = 0; x < sx; x++) {
+    const i = x + sx * (y + sy * z);
+    const ex = [], sh = [];
+    for (let fi = 0; fi < 6; fi++) {
+      const n = FACES[fi][1], nx = x + n[0], ny = y + n[1], nz = z + n[2];
+      const out = !inb(nx, ny, nz), nw = !out && wall[nx + sx * (ny + sy * nz)];
+      if (wall[i]) {
+        if (nw) { if (n[2] === 1) faces.push([x, y, z, fi, true]); } else { faces.push([x, y, z, fi, false]); ex.push(fi); }
+      } else if (out) sh.push(fi);
+    }
+    if (ex.length) M.exposed[i] = ex;
+    if (sh.length) M.shell[i] = sh;
+  }
+  M.faces = faces;
+  M.ladderCells = new Set(); M.ladderGeo = new Map(); M.gemHome = new Set(); M.traps = new Map(); M.itemsHome = new Map();
+  if (M.ladder) buildLadderGeo();
+  M.vcache = new Float64Array(3 * (sx + 1) * (sy + 1) * (sz + 1));
+  M.vstamp = new Int32Array((sx + 1) * (sy + 1) * (sz + 1));
+  M.stamp = 0;
+  M.zcolCache = null;
+  const ls = $('layer'); ls.max = sz - 1; ls.value = sz - 1; G.layer = sz - 1; $('layerv').textContent = sz - 1;
+  refreshStats(); dirty();
+}
+
+function buildLadderGeo() {
+  const {sx, sy, sz, ladder, wall} = M, cells = new Set(), geo = new Map();
+  for (let i = 0; i < M.N; i++) if (ladder[i]) { cells.add(i); cells.add(i + sx * sy); }
+  for (const i of cells) {
+    const x = i % sx, y = ((i / sx) | 0) % sy, z = (i / (sx * sy)) | 0;
+    let side = [0, -1];
+    for (const d of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + d[0], ny = y + d[1];
+      if (inb(nx, ny, z) && wall[nx + sx * (ny + sy * z)]) { side = d; break; }
+    }
+    const pt = (u, v, off) => side[0]
+      ? [x + (side[0] > 0 ? 0.9 : 0.1) - off * side[0], y + u, z + v]
+      : [x + u, y + (side[1] > 0 ? 0.9 : 0.1) - off * side[1], z + v];
+    const n = [side[0], side[1], 0], quads = [];
+    for (const [u0, u1] of [[0.22, 0.3], [0.7, 0.78]]) quads.push([[pt(u0, 0, 0), pt(u1, 0, 0), pt(u1, 1, 0), pt(u0, 1, 0)], n, LADDER_RAIL]);
+    for (const v of [0.1, 0.3, 0.5, 0.7, 0.9]) quads.push([[pt(0.3, v - 0.035, 0.02), pt(0.7, v - 0.035, 0.02), pt(0.7, v + 0.035, 0.02), pt(0.3, v + 0.035, 0.02)], n, LADDER_RUNG]);
+    geo.set(i, quads);
+  }
+  M.ladderCells = cells; M.ladderGeo = geo;
+}
+
+function placeGems(seed) {
+  const rng = makeRng(seed + 1), size = [M.sx, M.sy, M.sz];
+  const pool = [...reachableCells()].filter(p => p !== M.start && p !== M.goal).sort((a, b) => a - b);
+  rng.shuffle(pool);
+  const dead = pool.filter(p => nbrs(p, M.wall, M.ladder, size).length === 1), ds = new Set(dead);
+  const order = dead.concat(pool.filter(p => !ds.has(p)));
+  M.gemHome = new Set(order.slice(0, V('gems')));
+  G.gems = new Set(M.gemHome);
+}
+function placeTraps(seed) {
+  const rng = makeRng(seed + 2);
+  const pool = [...reachableCells()].filter(p => p !== M.start && p !== M.goal && !M.gemHome.has(p)).sort((a, b) => a - b);
+  rng.shuffle(pool);
+  M.traps = new Map(pool.slice(0, V('traps')).map(p => [p, rng.next() < 0.3 ? 'warp' : 'spike']));
+}
+function placeItems(seed) {
+  const rng = makeRng(seed + 4);
+  const pool = [...reachableCells()].filter(p => p !== M.start && p !== M.goal && !M.gemHome.has(p) && !M.traps.has(p)).sort((a, b) => a - b);
+  rng.shuffle(pool);
+  M.itemsHome = new Map(pool.slice(0, V('items')).map(p => [p, rng.pick(ITEM_BAG)]));
+  G.items = new Map(M.itemsHome);
+}
+
+function generate() {
+  const sx = V('sx') | 0, sy = V('sy') | 0, sz = V('sz') | 0, seed = V('seed') | 0;
+  if (!(sx >= 2 && sx <= 24 && sy >= 2 && sy <= 24 && sz >= 2 && sz <= 16 && sx * sy * sz <= 6000)) {
+    modal('參數錯誤', 'X、Y 須為 2～24，Z 為 2～16，總格數不超過 6000；Seed 須為整數。', [['確定']]); return;
+  }
+  clearSearch();
+  const {wall, start, goal} = generateMaze(sx, sy, sz, V('loops') / 100, seed);
+  installMap({sx, sy, sz, wall, start, goal, seed, ladder: null});
+  M.ladder = buildLadders(sx, sy, sz, wall, start, seed);
+  buildLadderGeo();
+  placeGems(seed); placeTraps(seed); placeItems(seed);
+  refreshStats();
+  banner('新地圖：立體迷宮');
+  refreshDiff();
+}
+
+function refreshStats() {
+  const total = M.N, walls = M.wall.reduce((a, b) => a + b, 0);
+  let lad = 0; for (let i = 0; i < M.N; i++) lad += M.ladder ? M.ladder[i] : 0;
+  $('stats').textContent = `總格數：${total}\n障礙物：${walls}\n可通行：${total - walls}\n實際密度：${(walls / total * 100).toFixed(1)}%\n` +
+    `寶石：${M.gemHome ? M.gemHome.size : 0} 顆\n陷阱：${M.traps ? M.traps.size : 0} 個\n梯子：${lad} 段　道具：${M.itemsHome ? M.itemsHome.size : 0} 個`;
+}
+
+/* ======================================================================
+   搜尋與動畫
+   ====================================================================== */
+function clearSearch() {
+  clearTimeout(G.anim); G.anim = null;
+  clearInterval(G.actorJob); G.actorJob = null;
+  G.actor = null; G.cam = null; G.hintCells = []; G.playing = false; G.shield = 0;
+  G.items = M && M.itemsHome ? new Map(M.itemsHome) : new Map();
+  G.gems = M && M.gemHome ? new Set(M.gemHome) : new Set();
+  G.explored = new Set(); G.path = []; G.result = null; G.order = []; G.orderIdx = new Map(); G.animIdx = 0;
+  $('sstats').textContent = '尚未搜尋';
+  dirty();
+}
+function route(src, dst, alg) {
+  G.routeAvoided = false;
+  if (C('avoid') && M.traps.size) {
+    const r = solve(alg, src, dst, new Set(M.traps.keys()));
+    if (r.path.length) { G.routeAvoided = true; return r; }
+  }
+  return solve(alg, src, dst, null);
+}
+function search() {
+  clearSearch();
+  const t = performance.now();
+  const r = route(M.start, M.goal, $('alg').value);
+  G.elapsed = performance.now() - t; G.result = r.path; G.order = r.order;
+  G.orderIdx = new Map(r.order.map((p, i) => [p, i]));
+  animate();
+}
+function animate() {
+  G.anim = null;
+  const end = Math.min(G.order.length, G.animIdx + V('speed'));
+  for (let i = G.animIdx; i < end; i++) G.explored.add(G.order[i]);
+  G.animIdx = end;
+  if (end < G.order.length) { $('sstats').textContent = `搜尋中：${end} 格`; G.anim = setTimeout(animate, 45); }
+  else {
+    G.path = G.result.slice();
+    const steps = G.path.length ? G.path.length - 1 : '無解';
+    let extra = '';
+    if (G.path.length && M.traps.size && C('avoid')) extra = G.routeAvoided ? '\n路線已避開陷阱' : '\n路線無法避開陷阱';
+    $('sstats').textContent = `探索格數：${end}\n移動步數：${steps}\n運算時間：${G.elapsed.toFixed(3)} ms${extra}`;
+    G.path.length ? banner(`${$('alg').value} 找到路徑！${steps} 步`, '#ffd166') : banner('此地圖無解', '#ff9b9b');
+  }
+  dirty();
+}
+function compare() {
+  let rows = '';
+  for (const alg of ['A*', 'Dijkstra', 'BFS']) {
+    let best = Infinity, r;
+    for (let i = 0; i < 5; i++) { const t = performance.now(); r = solve(alg, M.start, M.goal, null); best = Math.min(best, performance.now() - t); }
+    rows += `<tr><td>${alg}</td><td>${r.path.length ? r.path.length - 1 : '無解'}</td><td>${r.order.length}</td><td>${best.toFixed(3)}</td></tr>`;
+  }
+  modal('演算法比較', `<table><tr><th>演算法</th><th>步數</th><th>探索格數</th><th>時間 (ms)</th></tr>${rows}</table>每步成本皆為 1；時間為 5 次中的最佳值。`, [['關閉']], true);
+}
+
+/* ---------------- 尋寶、自動走路 ---------------- */
+function nearestGemPath(src, targets, avoid) {
+  const size = [M.sx, M.sy, M.sz], blocked = avoid && M.traps.size ? new Set(M.traps.keys()) : null;
+  const parent = new Map([[src, null]]), q = [src];
+  for (let i = 0; i < q.length; i++) {
+    let p = q[i];
+    if (targets.has(p) && p !== src) { const path = []; while (p !== null) { path.push(p); p = parent.get(p); } return path.reverse(); }
+    for (const n of nbrs(p, M.wall, M.ladder, size, blocked)) if (!parent.has(n)) { parent.set(n, p); q.push(n); }
+  }
+  return null;
+}
+function treasureRoute() {
+  clearSearch();
+  if (!M.gemHome.size) { modal('尋寶路線', '地圖上沒有寶石，請調高寶石數量後重新生成。', [['確定']]); return; }
+  const remaining = new Set(M.gemHome); let cur = M.start; const routeP = [cur];
+  while (remaining.size) {
+    let seg = null;
+    if (C('avoid')) seg = nearestGemPath(cur, remaining, true);
+    if (!seg) seg = nearestGemPath(cur, remaining, false);
+    if (!seg) break;
+    routeP.push(...seg.slice(1)); cur = seg[seg.length - 1]; remaining.delete(cur);
+  }
+  const tail = route(cur, M.goal, 'A*').path;
+  if (!tail.length) { modal('尋寶路線', '無法從最後一顆寶石抵達終點。', [['確定']]); return; }
+  routeP.push(...tail.slice(1));
+  G.path = routeP;
+  $('sstats').textContent = `尋寶路線：${routeP.length - 1} 步\n可收集寶石：${M.gemHome.size - remaining.size}/${M.gemHome.size}`;
+  walk();
+}
+function walk() {
+  if (!G.path.length || G.anim) { modal('角色移動', '請先完成一次成功的尋路。', [['確定']]); return; }
+  clearInterval(G.actorJob); G.playing = false; G.gems = new Set(M.gemHome); G.actorIdx = 0;
+  if (G.fp) { const y = yawOf(G.path); if (y !== null) { G.fpYaw = y; G.yawGoal = null; } G.cam = null; }
+  stepActor(); G.actorJob = setInterval(stepActor, 120);
+}
+function stepActor() {
+  if (!G.path.length) return;
+  if (G.actorIdx > 0) {
+    const a = G.path[G.actorIdx - 1], b = G.path[G.actorIdx];
+    if (cx(a) !== cx(b) || cy(a) !== cy(b)) G.yawGoal = Math.atan2(cy(b) - cy(a), cx(b) - cx(a));
+  }
+  G.actor = G.path[G.actorIdx]; play('step');
+  if (G.gems.delete(G.actor)) { play('gem'); banner('收集寶石！', '#7df9ff', 0.8); }
+  G.actorIdx++;
+  if (G.actorIdx >= G.path.length) {
+    clearInterval(G.actorJob); G.actorJob = null; play('win');
+    banner(`抵達終點！收集 ${M.gemHome.size - G.gems.size}/${M.gemHome.size} 顆寶石`, '#7dffb2', 2.2);
+  }
+  dirty();
+}
+function yawOf(path) {
+  for (let i = 0; i + 1 < path.length; i++) { const a = path[i], b = path[i + 1]; if (cx(a) !== cx(b) || cy(a) !== cy(b)) return Math.atan2(cy(b) - cy(a), cx(b) - cx(a)); }
+  return null;
+}
+
+/* ======================================================================
+   遊玩模式
+   ====================================================================== */
+function startPlay() {
+  clearSearch();
+  G.playing = true; G.actor = M.start; G.shield = 0; G.steps = 0; G.score = 0; G.tPlay = now();
+  G.seen = new Set(); reveal(M.start);
+  G.hp = V('hp'); const total = V('hints'); G.hintsLeft = total >= 20 ? null : total; G.hintsUsed = 0; G.hintCells = [];
+  G.trapSeen = new Set(); revealTraps(M.start);
+  faceGoal();
+  $('cv').focus();
+  banner('遊玩開始！WASD 移動，Q/E 下/上', '#ffe08a', 2.5);
+}
+function reveal(p, r) {
+  r = r === undefined ? V('fogr') : r;
+  const px = cx(p), py = cy(p), pz = cz(p);
+  for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) for (let dz = -r; dz <= r; dz++)
+    if (dx * dx + dy * dy + dz * dz <= r * r && inb(px + dx, py + dy, pz + dz)) G.seen.add(idOf(px + dx, py + dy, pz + dz));
+}
+function dist2(a, b) { return (cx(a) - cx(b)) ** 2 + (cy(a) - cy(b)) ** 2 + (cz(a) - cz(b)) ** 2; }
+function revealTraps(p) { const r2 = V('reveal') ** 2; for (const c of M.traps.keys()) if (dist2(c, p) <= r2) G.trapSeen.add(c); }
+const trapVisible = c => !G.playing || G.trapSeen.has(c);
+function faceGoal() {
+  const path = solve('A*', M.start, M.goal, null).path;
+  let y = yawOf(path);
+  if (y === null) y = Math.atan2(cy(M.goal) - cy(M.start), cx(M.goal) - cx(M.start));
+  G.fpYaw = y; G.fpPitch = 0; G.yawGoal = null; G.cam = null;
+}
+function moveKeys() {
+  if (G.fp) { const c = Math.cos(G.fpYaw), s = Math.sin(G.fpYaw); return {w: snap(c, s), s: snap(-c, -s), a: snap(-s, c), d: snap(s, -c), q: [0, 0, -1], e: [0, 0, 1]}; }
+  const c = Math.cos(G.yaw), s = Math.sin(G.yaw);
+  return {w: snap(-s, -c), s: snap(s, c), a: snap(-c, s), d: snap(c, -s), q: [0, 0, -1], e: [0, 0, 1]};
+}
+function movePlayer(d) {
+  const a = G.actor, x = cx(a) + d[0], y = cy(a) + d[1], z = cz(a) + d[2];
+  if (!inb(x, y, z) || M.wall[idOf(x, y, z)]) { play('bump'); banner('撞牆了！', '#ff9b9b', 0.6); return; }
+  const p = idOf(x, y, z);
+  if (d[2] && !M.ladder[d[2] > 0 ? a : p]) { play('bump'); banner('這裡沒有梯子！上下樓要走橘色梯子', '#ffb347', 1.4); return; }
+  G.actor = p; G.steps++; reveal(p); revealTraps(p);
+  play(d[2] ? 'climb' : 'step');
+  if (G.gems.delete(p)) { G.score += 100; play('gem'); burst('#7df9ff', 22); banner('+100 寶石！', '#7df9ff', 0.8); }
+  pickItem(p);
+  if (M.traps.has(p)) { triggerTrap(p); if (!G.playing) { dirty(); return; } }
+  if (!d[2]) {
+    const [up, down] = ladderAt(G.actor);
+    if (up || down) banner('梯子：' + (up ? 'E 上樓' : '') + (up && down ? '　' : '') + (down ? 'Q 下樓' : ''), '#ffb347', 1);
+  }
+  if (G.actor === M.goal) finish();
+  dirty();
+}
+const ladderAt = p => [!!M.ladder[p], p >= M.sx * M.sy && !!M.ladder[p - M.sx * M.sy]];
+
+function triggerTrap(p) {
+  G.trapSeen.add(p);
+  if (G.shield > 0) { G.shield--; play('item'); banner('盾牌擋下了陷阱！', '#6da8ff', 1.4); return; }
+  if (M.traps.get(p) === 'spike') {
+    G.hp--; G.score = Math.max(0, G.score - 50); play('hurt'); flash('#ff2d2d', 0.5); burst('#ff6b6b', 18);
+    if (G.hp <= 0) gameOver('生命值歸零！'); else banner(`踩到尖刺！生命 ${G.hp}/${V('hp')}`, '#ff6b6b', 1.4);
+  } else {
+    const pool = [...reachableCells()].filter(q => !M.traps.has(q) && q !== M.goal && q !== p);
+    if (pool.length) { G.actor = pool[Math.floor(Math.random() * pool.length)]; reveal(G.actor); revealTraps(G.actor); pickItem(G.actor); G.cam = null; }
+    play('warp'); flash('#b86bff', 0.5); banner('傳送陷阱！被傳送到別處了', '#c58bff', 1.6);
+  }
+}
+function pickItem(p) {
+  const kind = G.items.get(p); if (!kind) return;
+  G.items.delete(p);
+  const name = ITEMS[kind][1]; let text;
+  if (kind === 'heart') { if (G.hp < V('hp')) { G.hp++; text = `${name}：生命 +1`; } else { G.score += 50; text = `${name}：生命已滿，改得 +50 分`; } }
+  else if (kind === 'scroll') { if (G.hintsLeft === null) { G.score += 30; text = `${name}：提示無限，改得 +30 分`; } else { G.hintsLeft++; text = `${name}：提示 +1`; } }
+  else if (kind === 'shield') { G.shield++; text = `${name}：可擋下一次陷阱`; }
+  else if (kind === 'clock') { if (V('limit')) { G.tPlay += 30; text = `${name}：時間 +30 秒`; } else { G.score += 50; text = `${name}：沒有時間限制，改得 +50 分`; } }
+  else if (kind === 'eye') { let n = 0; for (const c of M.traps.keys()) if (!G.trapSeen.has(c) && dist2(c, p) <= ITEM_EYE_RADIUS ** 2) { G.trapSeen.add(c); n++; } text = `${name}：發現 ${n} 個隱藏陷阱`; }
+  else { reveal(p, ITEM_MAP_RADIUS); text = `${name}：周圍迷霧散去`; }
+  play('item'); burst(ITEMS[kind][0], 18); banner(text, ITEMS[kind][0], 1.6);
+}
+function gameOver(reason) {
+  G.playing = false; play('lose'); flash('#7a0000', 1);
+  const got = M.gemHome.size - G.gems.size;
+  modal('挑戰失敗', `${reason}\n\n步數：${G.steps}\n寶石：${got}/${M.gemHome.size}\n分數：${G.score}\n\n要重新挑戰嗎？`, [['重新挑戰', startPlay], ['關閉']]);
+}
+function finish() {
+  G.playing = false;
+  const spent = now() - G.tPlay, shortest = solve('A*', M.start, M.goal, null).path.length - 1;
+  const got = M.gemHome.size - G.gems.size;
+  const bonus = Math.max(0, 300 - 10 * (G.steps - shortest)), allBonus = got === M.gemHome.size && got > 0 ? 500 : 0, hpBonus = 100 * G.hp;
+  const base = G.score + bonus + allBonus + hpBonus, mult = multiplier();
+  G.score = Math.floor(base * mult); play('win'); flash('#ffe08a', 0.9); burst('#ffd166', 40); burst('#5eead4', 30);
+  modal('通關！', `抵達終點！\n\n寶石：${got}/${M.gemHome.size}\n步數：${G.steps}（最短 ${shortest}）\n時間：${spent.toFixed(1)} 秒\n生命：${G.hp}/${V('hp')}\n使用提示：${G.hintsUsed} 次\n步數獎勵：+${bonus}\n全收集獎勵：+${allBonus}\n生命獎勵：+${hpBonus}\n小計：${base}\n難度「${difficultyName()}」係數：×${mult.toFixed(2)}\n\n總分：${G.score}`, [['再玩一次', startPlay], ['關閉']]);
+}
+
+/* ---------------- 提示 ---------------- */
+function hintReady() {
+  if (!G.playing) { banner('請先按「遊玩模式」再使用提示', '#ff9b9b', 1.6); return false; }
+  if (G.hintsLeft === 0) { banner('提示次數用完了！', '#ff9b9b', 1.6); return false; }
+  return true;
+}
+function useHint() { if (G.hintsLeft !== null) G.hintsLeft--; G.hintsUsed++; G.score = Math.max(0, G.score - HINT_PENALTY); play('hint'); $('cv').focus(); }
+function keyFor(d) { for (const [k, v] of Object.entries(moveKeys())) if (v[0] === d[0] && v[1] === d[1] && v[2] === d[2]) return k.toUpperCase(); return '?'; }
+function showHint(path, label) {
+  const a = path[0], b = path[1], d = [cx(b) - cx(a), cy(b) - cy(a), cz(b) - cz(a)];
+  let note = ''; if (M.traps.size && C('avoid')) note = G.routeAvoided ? '（已避開陷阱）' : '（路上有陷阱，小心）';
+  const steps = path.length - 1;
+  G.hintCells = path.slice(1, 1 + HINT_CELLS); G.hintUntil = now() + 8;
+  G.hintMsg = () => `提示：按 ${keyFor(d)} 前往${label}，還有 ${steps} 步${note}`;   // 切換視角後按鍵會重新計算
+  useHint(); dirty();
+}
+function hintRoute() {
+  if (!hintReady()) return;
+  const path = route(G.actor, M.goal, 'A*').path;
+  if (path.length < 2) { banner('你已經在終點了', '#7dffb2', 1.2); return; }
+  showHint(path, '終點');
+}
+function gemRadar() {
+  if (!hintReady()) return;
+  if (!G.gems.size) { banner('地圖上已經沒有寶石了', '#ff9b9b', 1.2); return; }
+  let path = null; G.routeAvoided = false;
+  if (C('avoid') && M.traps.size) { path = nearestGemPath(G.actor, G.gems, true); G.routeAvoided = path !== null; }
+  if (!path) path = nearestGemPath(G.actor, G.gems, false);
+  if (!path) { banner('找不到可到達的寶石', '#ff9b9b', 1.2); return; }
+  showHint(path, '最近的寶石');
+}
+function trapDetect() {
+  if (!hintReady()) return;
+  let n = 0;
+  for (const c of M.traps.keys()) if (!G.trapSeen.has(c) && dist2(c, G.actor) <= TRAP_DETECT_RADIUS ** 2) { G.trapSeen.add(c); n++; }
+  G.hintCells = []; G.hintUntil = now() + 6;
+  G.hintMsg = n ? `陷阱偵測：發現 ${n} 個隱藏陷阱` : `陷阱偵測：${TRAP_DETECT_RADIUS} 格內沒有隱藏的陷阱`;
+  useHint(); dirty();
+}
+
+/* ======================================================================
+   繪圖
+   ====================================================================== */
+const cv = $('cv'), ctx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  const r = cv.getBoundingClientRect(); W = Math.max(1, r.width | 0); H = Math.max(1, r.height | 0);
+  cv.width = W * DPR; cv.height = H * DPR; dirty();
+}
+window.addEventListener('resize', resize);
+const colorCache = new Map();
+function burst(col, n = 16, at) {
+  const p = at || G.sp || [W / 2, H / 2];
+  for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = 40 + Math.random() * 160; G.parts.push({x: p[0], y: p[1], vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, life: 0.6 + Math.random() * 0.5, col, r: 2 + Math.random() * 2.5}); }
+  dirty();
+}
+function flash(col, secs = 0.35) { G.flash = {col, start: now(), until: now() + secs}; dirty(); }
+function banner(text, color = '#ffe08a', secs = 1.6) { G.msg = {text, color, until: now() + secs}; dirty(); }
+
+function themeNow() { return THEMES[$('theme').value] || THEMES['深邃地牢']; }
+
+function draw() {
+  G.dirty = false;
+  if (!M) return;
+  const th = themeNow(), tNow = now(), t = C('fx') ? tNow - G.t0 : 0;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (G.fp) drawFP(th, tNow, t); else drawTP(th, tNow, t);
+}
+
+function paintFill(polys) {
+  ctx.lineWidth = 1; ctx.lineJoin = 'round';
+  for (const p of polys) {
+    const c = p.p; ctx.beginPath(); ctx.moveTo(c[0], c[1]);
+    for (let i = 2; i < c.length; i += 2) ctx.lineTo(c[i], c[i + 1]);
+    ctx.closePath(); ctx.fillStyle = p.c; ctx.fill();
+    if (p.o) { ctx.strokeStyle = p.o; ctx.stroke(); }
+  }
+}
+
+/* ---------------- 俯瞰視角 ---------------- */
+function drawTP(th, tNow, t) {
+  const {sx, sy, sz} = M, g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, th.bg_top); g.addColorStop(1, th.bg_bottom);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  if (C('fx')) { ctx.fillStyle = th.wall_high; for (const d of G.dust) { const x = ((d[0] + t * 0.006 * d[2]) % 1) * W, y = (((d[1] - t * 0.012 * d[2]) % 1) + 1) % 1 * H; ctx.globalAlpha = 0.12 + 0.18 * Math.sin(t * d[2] + d[3]) ** 2; ctx.beginPath(); ctx.arc(x, y, d[2], 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
+  const cyaw = Math.cos(G.yaw), syaw = Math.sin(G.yaw), cp = Math.cos(G.pitch), sp = Math.sin(G.pitch);
+  const radius = Math.sqrt(sx * sx + sy * sy + sz * sz), half = radius / 2, scale = Math.min(W, H) * 0.83 / radius * G.zoom;
+  const transform = (x, y, z) => { const a = x * cyaw - y * syaw, b = x * syaw + y * cyaw; return [a, z * cp - b * sp, b * cp + z * sp]; };
+  const project = (x, y, z) => { const [a, b, d] = transform(x - sx / 2, y - sy / 2, z - sz / 2); return [W / 2 + a * scale, H / 2 - b * scale, d]; };
+  // 頂點快取（同一幀內共用）
+  const stamp = ++M.stamp, vc = M.vcache, vs = M.vstamp, vw = sx + 1, vh = sy + 1;
+  const vproj = (x, y, z) => {
+    const i = x + vw * (y + vh * z) | 0;
+    if (Number.isInteger(x) && Number.isInteger(y) && Number.isInteger(z)) {
+      if (vs[i] !== stamp) { const p = project(x, y, z); vc[3 * i] = p[0]; vc[3 * i + 1] = p[1]; vc[3 * i + 2] = p[2]; vs[i] = stamp; }
+      return [vc[3 * i], vc[3 * i + 1], vc[3 * i + 2]];
+    }
+    return project(x, y, z);
+  };
+  // 地板
+  if (G.pitch > 0.05) {
+    const c = [project(0, 0, 0), project(sx, 0, 0), project(sx, sy, 0), project(0, sy, 0)];
+    paintFill([{p: c.flatMap(q => [q[0], q[1]]), c: th.floor}]);
+    ctx.strokeStyle = th.grid; ctx.lineWidth = 1; ctx.beginPath();
+    for (let i = 0; i <= sx; i++) { const a = project(i, 0, 0), b = project(i, sy, 0); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+    for (let j = 0; j <= sy; j++) { const a = project(0, j, 0), b = project(sx, j, 0); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+    ctx.stroke();
+  }
+  const vis = FACES.map(f => transform(...f[1])[2] > 0);
+  if (colorCache.size > 8000) colorCache.clear();
+  const paint = (base, k, depth) => {
+    const lvl = Math.floor(clamp((half - depth) / (2 * half), 0, 1) * 8), kq = Math.floor(k * 20), key = base + '|' + kq + '|' + lvl + '|' + th.bg_bottom;
+    let c = colorCache.get(key);
+    if (!c) { c = mix(shade(base, kq / 20), th.bg_bottom, lvl / 8 * 0.55); colorCache.set(key, c); }
+    return c;
+  };
+  const limit = G.layer, fogged = C('warfog') && G.playing, seen = G.seen;
+  const show = p => cz(p) <= limit && (!fogged || seen.has(p));
+  const polys = [];
+  const zcol = Array.from({length: sz}, (_, z) => mix(th.wall_low, th.wall_high, z / Math.max(1, sz - 1)));
+  for (const [x, y, z, fi, cap] of M.faces) {
+    if (!vis[fi] || z > limit || (cap && z < limit)) continue;
+    if (fogged && !seen.has(idOf(x, y, z))) continue;
+    const pts = FACES[fi][0].map(i => vproj(x + VERTS[i][0], y + VERTS[i][1], z + VERTS[i][2]));
+    const depth = (pts[0][2] + pts[1][2] + pts[2][2] + pts[3][2]) / 4;
+    polys.push({d: depth, p: [pts[0][0], pts[0][1], pts[1][0], pts[1][1], pts[2][0], pts[2][1], pts[3][0], pts[3][1]], c: paint(zcol[z], FACE_LIGHT[fi], depth), o: th.edge});
+  }
+  const cube = (pos, inset, base, k) => {
+    const x = cx(pos), y = cy(pos), z = cz(pos), span = 1 - 2 * inset;
+    const pts = VERTS.map(v => project(x + inset + v[0] * span, y + inset + v[1] * span, z + inset + v[2] * span));
+    for (let fi = 0; fi < 6; fi++) {
+      if (!vis[fi]) continue;
+      const f = FACES[fi][0].map(i => pts[i]), depth = (f[0][2] + f[1][2] + f[2][2] + f[3][2]) / 4;
+      polys.push({d: depth, p: [f[0][0], f[0][1], f[1][0], f[1][1], f[2][0], f[2][1], f[3][0], f[3][1]], c: paint(base, k * FACE_LIGHT[fi], depth), o: th.edge});
+    }
+  };
+  const nOrder = Math.max(1, G.order.length);
+  for (const p of G.explored) if (show(p)) cube(p, 0.38, th.explored, 0.7 + 0.5 * ((G.orderIdx.get(p) || 0) / nOrder));
+  const pathSet = new Set(G.path);
+  G.path.forEach((p, i) => { if (show(p)) cube(p, 0.18, th.path, 0.9 + 0.3 * Math.sin(t * 4 - i * 0.5)); });
+  if (tNow < G.hintUntil) G.hintCells.forEach((p, i) => { if (show(p)) cube(p, 0.28, HINT_COLOR, 1 + 0.3 * Math.sin(t * 6 - i * 0.7)); });
+  for (const [c, kind] of M.traps) if (show(c) && trapVisible(c)) cube(c, 0.30, TRAP_COLORS[kind], 0.9 + 0.25 * Math.sin(t * 5));
+  if (show(M.start)) cube(M.start, 0.18, th.start, 1);
+  if (show(M.goal)) cube(M.goal, 0.10 + 0.07 * (0.5 + 0.5 * Math.sin(t * 3)), th.goal, 1 + 0.2 * Math.sin(t * 3));
+  if (G.actor !== null) { cube(G.actor, 0.15, th.player, 1); const q = project(cx(G.actor) + .5, cy(G.actor) + .5, cz(G.actor) + .5); G.sp = [q[0], q[1]]; }
+  // 寶石（旋轉八面體）
+  for (const gm of G.gems) {
+    if (!show(gm)) continue;
+    const gx = cx(gm) + 0.5, gy = cy(gm) + 0.5, gz = cz(gm) + 0.5 + 0.07 * Math.sin(t * 3 + cx(gm) + cy(gm)), ang = t * 1.8 + cx(gm), ca = Math.cos(ang), sa = Math.sin(ang), r = 0.32;
+    const corner = (vx, vy, vz) => project(gx + r * (vx * ca - vy * sa), gy + r * (vx * sa + vy * ca), gz + r * vz * 1.3);
+    for (const ex of [1, -1]) for (const ey of [1, -1]) for (const ez of [1, -1]) {
+      if (transform(ex * ca - ey * sa, ex * sa + ey * ca, ez)[2] <= 0) continue;
+      const tri = [corner(ex, 0, 0), corner(0, ey, 0), corner(0, 0, ez)], depth = (tri[0][2] + tri[1][2] + tri[2][2]) / 3;
+      polys.push({d: depth, p: tri.flatMap(q => [q[0], q[1]]), c: paint(th.gem, 0.85 + 0.4 * Math.sin(t * 4 + ex * 1.3 + ey * 2.1 + ez), depth), o: th.edge});
+    }
+  }
+  // 梯子與道具
+  for (const cell of M.ladderCells) {
+    if (!show(cell)) continue;
+    for (const [wp, , col] of M.ladderGeo.get(cell)) {
+      const pp = wp.map(q => project(q[0], q[1], q[2])), depth = (pp[0][2] + pp[1][2] + pp[2][2] + pp[3][2]) / 4 + 0.05;
+      polys.push({d: depth, p: pp.flatMap(q => [q[0], q[1]]), c: mix(col, th.bg_bottom, 0.12), o: th.edge});
+    }
+  }
+  for (const [c, kind] of G.items) if (show(c)) cube(c, 0.32, ITEMS[kind][0], 1.45 + 0.25 * Math.sin(t * 4 + cx(c) + cy(c)));
+  polys.sort((a, b) => a.d - b.d);   // 畫家演算法：由遠到近
+  paintFill(polys);
+  // 光柱
+  const beacon = (pos, color) => {
+    const x = cx(pos), y = cy(pos), z = cz(pos), a = project(x + .5, y + .5, z + .5), b = project(x + .5, y + .5, z + 3.5);
+    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    ctx.fillStyle = color; ctx.beginPath(); ctx.arc(b[0], b[1], 4, 0, 7); ctx.fill();
+  };
+  beacon(M.start, th.start); if (!fogged) beacon(M.goal, th.goal);
+  drawHUD(th, tNow);
+}
+
+/* ---------------- 第一人稱 ---------------- */
+function clipNear(pts, near) {
+  const out = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length], ain = a[2] >= near, bin = b[2] >= near;
+    if (ain) out.push(a);
+    if (ain !== bin) { const t = (near - a[2]) / (b[2] - a[2]); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, near]); }
+  }
+  return out;
+}
+function drawFP(th, tNow, t) {
+  const {sx, sy, sz} = M, torch = C('torch'), fogCol = torch ? mix(th.bg_top, '#000000', 0.55) : th.bg_top;
+  const reachL = 6.5 * (0.96 + 0.04 * Math.sin(t * 11));
+  ctx.fillStyle = fogCol; ctx.fillRect(0, 0, W, H);
+  const dt = Math.min(0.1, tNow - G.last); G.last = tNow;
+  const pos = G.actor !== null ? G.actor : M.start, tgt = [cx(pos) + .5, cy(pos) + .5, cz(pos) + .5];
+  if (!G.cam) G.cam = tgt.slice(); else { const a = 1 - Math.exp(-dt * 16); G.cam = G.cam.map((p, i) => p + (tgt[i] - p) * a); }
+  if (G.yawGoal !== null) {
+    const diff = ((G.yawGoal - G.fpYaw + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+    if (Math.abs(diff) < 0.01) { G.fpYaw = G.yawGoal; G.yawGoal = null; } else G.fpYaw += diff * (1 - Math.exp(-dt * 10));
+  }
+  const [cx0, cy0, cz0] = G.cam, cyw = Math.cos(G.fpYaw), syw = Math.sin(G.fpYaw), cpt = Math.cos(G.fpPitch), spt = Math.sin(G.fpPitch);
+  const fx = cpt * cyw, fy = cpt * syw, fz = spt, rx = syw, ry = -cyw, ux = -spt * cyw, uy = -spt * syw, uz = cpt;
+  const focal = 0.72 * H * G.fpZoom, tanx = (W / 2) / focal, tany = (H / 2) / focal, near = 0.08, R = FP_RANGE, R2 = R * R;
+  const fogged = C('warfog') && G.playing, seen = G.seen;
+  if (colorCache.size > 8000) colorCache.clear();
+  const paint = (base, k, d2, cosang, emi) => {
+    const dist = Math.sqrt(d2);
+    if (torch) {
+      const cone = Math.pow(Math.max(0, (cosang - 0.3) / 0.7), 0.8);
+      let light = 0.06 + 0.94 * cone * Math.max(0, 1 - dist / reachL) + 0.45 * Math.max(0, 1 - dist / 1.8);
+      light = Math.max(light, emi * Math.max(0, 1 - dist / R));
+      const lvl = Math.floor(Math.min(1, light) * 12), kq = Math.floor(k * 20), key = base + '|' + kq + '|' + lvl + '|T|' + fogCol;
+      let c = colorCache.get(key); if (!c) { c = mix(fogCol, shade(base, kq / 20 * 1.3), lvl / 12); colorCache.set(key, c); } return c;
+    }
+    const lvl = Math.floor(Math.min(1, dist / R) * 8), kq = Math.floor(k * 20), key = base + '|' + kq + '|' + lvl + '|F|' + fogCol;
+    let c = colorCache.get(key); if (!c) { c = mix(shade(base, kq / 20 * 1.3), fogCol, lvl / 8 * 0.88); colorCache.set(key, c); } return c;
+  };
+  const camPt = (px, py, pz) => { const vx = px - cx0, vy = py - cy0, vz = pz - cz0; return [vx * rx + vy * ry, vx * ux + vy * uy + vz * uz, vx * fx + vy * fy + vz * fz]; };
+  const polys = [];
+  const addPoly = (wp, n, base, k, emi = 0) => {
+    const m = wp.length; let gx = 0, gy = 0, gz = 0;
+    for (const p of wp) { gx += p[0]; gy += p[1]; gz += p[2]; }
+    gx = gx / m - cx0; gy = gy / m - cy0; gz = gz / m - cz0;
+    if (gx * n[0] + gy * n[1] + gz * n[2] >= 0) return;
+    const d2 = gx * gx + gy * gy + gz * gz; if (d2 > R2) return;
+    let pts = wp.map(p => camPt(p[0], p[1], p[2]));
+    if (pts.every(p => p[2] < near)) return;
+    if (pts.some(p => p[2] < near)) { pts = clipNear(pts, near); if (pts.length < 3) return; }
+    const co = []; for (const q of pts) { co.push(W / 2 + q[0] / q[2] * focal, H / 2 - q[1] / q[2] * focal); }
+    const cosang = torch && d2 > 1e-9 ? (gx * fx + gy * fy + gz * fz) / Math.sqrt(d2) : 1;
+    polys.push({d: d2, p: co, c: paint(base, k, d2, cosang, emi), o: th.edge});
+  };
+  const facePts = (x, y, z, fi, inset = 0) => { const span = 1 - 2 * inset; return FACES[fi][0].map(i => [x + inset + VERTS[i][0] * span, y + inset + VERTS[i][1] * span, z + inset + VERTS[i][2] * span]); };
+  const fpCube = (p, inset, base, k, emi = 0) => {
+    const x = cx(p), y = cy(p), z = cz(p);
+    if ((x + .5 - cx0) ** 2 + (y + .5 - cy0) ** 2 + (z + .5 - cz0) ** 2 > R2 * 1.2) return;
+    for (let fi = 0; fi < 6; fi++) addPoly(facePts(x, y, z, fi, inset), FACES[fi][1], base, k * FACE_LIGHT[fi], emi);
+  };
+  const zcol = Array.from({length: sz}, (_, z) => mix(th.wall_low, th.wall_high, 0.3 + 0.7 * z / Math.max(1, sz - 1)));
+  const shellBase = mix(th.bg_bottom, th.wall_low, 0.55);
+  const ix = Math.floor(cx0), iy = Math.floor(cy0), iz = Math.floor(cz0);
+  for (let z = Math.max(0, iz - R); z < Math.min(sz, iz + R + 1); z++) for (let y = Math.max(0, iy - R); y < Math.min(sy, iy + R + 1); y++) for (let x = Math.max(0, ix - R); x < Math.min(sx, ix + R + 1); x++) {
+    const id = x + sx * (y + sy * z), fl = M.exposed[id], fs = M.shell[id];
+    if (!fl && !fs) continue;
+    if (fogged && !seen.has(id)) continue;
+    const vx = x + .5 - cx0, vy = y + .5 - cy0, vz = z + .5 - cz0, zc = vx * fx + vy * fy + vz * fz;
+    if (zc < -1) continue;
+    if (zc > 0 && (Math.abs(vx * rx + vy * ry) > zc * tanx + 1.3 || Math.abs(vx * ux + vy * uy + vz * uz) > zc * tany + 1.3)) continue;
+    if (fl) for (const fi of fl) addPoly(facePts(x, y, z, fi), FACES[fi][1], zcol[z], FACE_LIGHT[fi]);
+    if (fs) for (const fi of fs) { const n = FACES[fi][1]; addPoly(facePts(x, y, z, fi), [-n[0], -n[1], -n[2]], shellBase, FACE_LIGHT[fi ^ 1]); }
+  }
+  const show = p => !fogged || seen.has(p);
+  const nOrder = Math.max(1, G.order.length);
+  for (const p of G.explored) if (show(p)) fpCube(p, 0.38, th.explored, 0.7 + 0.5 * ((G.orderIdx.get(p) || 0) / nOrder), 0.45);
+  G.path.forEach((p, i) => { if (show(p)) fpCube(p, 0.18, th.path, 0.9 + 0.3 * Math.sin(t * 4 - i * 0.5), 0.6); });
+  if (tNow < G.hintUntil) {
+    let prev = pos;
+    G.hintCells.forEach((p, i) => {
+      if (show(p)) {
+        const dx = cx(p) - cx(prev), dy = cy(p) - cy(prev), dz = cz(p) - cz(prev), x = cx(p), y = cy(p), z0 = cz(p) + 0.03, k = 1 + 0.3 * Math.sin(t * 6 - i * 0.7);
+        if (dz === 0) { const qx = -dy, qy = dx; addPoly([[x + .5 + dx * .32, y + .5 + dy * .32, z0], [x + .5 - dx * .2 + qx * .24, y + .5 - dy * .2 + qy * .24, z0], [x + .5 - dx * .2 - qx * .24, y + .5 - dy * .2 - qy * .24, z0]], [0, 0, 1], HINT_COLOR, k, 0.95); }
+        else addPoly([[x + .28, y + .28, z0], [x + .72, y + .28, z0], [x + .72, y + .72, z0], [x + .28, y + .72, z0]], [0, 0, 1], HINT_COLOR, k, 0.95);
+      }
+      prev = p;
+    });
+  }
+  if (show(M.start)) fpCube(M.start, 0.18, th.start, 1, 0.5);
+  if (show(M.goal)) fpCube(M.goal, 0.10 + 0.07 * (0.5 + 0.5 * Math.sin(t * 3)), th.goal, 1 + 0.2 * Math.sin(t * 3), 0.8);
+  // 陷阱
+  for (const [cell, kind] of M.traps) {
+    if (!(show(cell) && trapVisible(cell))) continue;
+    const x = cx(cell), y = cy(cell), z = cz(cell);
+    if ((x + .5 - cx0) ** 2 + (y + .5 - cy0) ** 2 + (z + .5 - cz0) ** 2 > R2) continue;
+    const col = TRAP_COLORS[kind], z0 = z + 0.02, pulse = 0.8 + 0.3 * Math.sin(t * 5);
+    addPoly([[x + .1, y + .1, z0], [x + .9, y + .1, z0], [x + .9, y + .9, z0], [x + .1, y + .9, z0]], [0, 0, 1], shade(col, 0.45), 1, 0.4);
+    if (kind === 'spike') {
+      for (const [px, py] of [[.3, .3], [.7, .3], [.3, .7], [.7, .7]]) {
+        const qx = x + px, qy = y + py, s_ = 0.1, cs = [[qx + s_, qy - s_], [qx + s_, qy + s_], [qx - s_, qy + s_], [qx - s_, qy - s_]], apex = [qx, qy, z + 0.42];
+        [[0, 1, 1, 0], [1, 2, 0, 1], [2, 3, -1, 0], [3, 0, 0, -1]].forEach(([a, b, nx_, ny_]) =>
+          addPoly([[cs[a][0], cs[a][1], z0], [cs[b][0], cs[b][1], z0], apex], [nx_, ny_, 0.5], col, pulse * (0.8 + 0.2 * nx_ - 0.1 * ny_), 0.5));
+      }
+    } else {
+      const spin = t * 2.5;
+      for (const [rr, dir, kk] of [[0.34, 1, 1.0], [0.22, -1, 1.3]]) {
+        const pts = [0, 1, 2, 3].map(m => [x + .5 + rr * Math.cos(spin * dir + m * Math.PI / 2 + Math.PI / 4), y + .5 + rr * Math.sin(spin * dir + m * Math.PI / 2 + Math.PI / 4), z0 + 0.012 * kk]);
+        addPoly(pts, [0, 0, 1], col, kk * pulse, 0.55);
+      }
+    }
+  }
+  // 寶石
+  for (const gm of G.gems) {
+    if (!show(gm)) continue;
+    const gx = cx(gm) + 0.5, gy = cy(gm) + 0.5, gz = cz(gm) + 0.5 + 0.07 * Math.sin(t * 3 + cx(gm) + cy(gm));
+    if ((gx - cx0) ** 2 + (gy - cy0) ** 2 + (gz - cz0) ** 2 > R2) continue;
+    const ang = t * 1.8 + cx(gm), ca = Math.cos(ang), sa = Math.sin(ang), r = 0.32;
+    for (const ex of [1, -1]) for (const ey of [1, -1]) for (const ez of [1, -1]) {
+      const tri = [[ex, 0, 0], [0, ey, 0], [0, 0, ez]].map(([a, b, c]) => [gx + r * (a * ca - b * sa), gy + r * (a * sa + b * ca), gz + r * c * 1.3]);
+      addPoly(tri, [ex * ca - ey * sa, ex * sa + ey * ca, ez], th.gem, 0.85 + 0.4 * Math.sin(t * 4 + ex * 1.3 + ey * 2.1 + ez), 0.7);
+    }
+  }
+  // 梯子（發光橘色）與道具
+  for (const cell of M.ladderCells) {
+    if (fogged && !seen.has(cell)) continue;
+    if ((cx(cell) + .5 - cx0) ** 2 + (cy(cell) + .5 - cy0) ** 2 + (cz(cell) + .5 - cz0) ** 2 > R2 * 1.3) continue;
+    for (const [wp, n, col] of M.ladderGeo.get(cell)) { addPoly(wp, n, col, 1.1, 0.7); addPoly(wp, [-n[0], -n[1], 0], col, 1.1, 0.7); }
+  }
+  for (const [cell, kind] of G.items) if (show(cell)) fpCube(cell, 0.3 + 0.03 * Math.sin(t * 4 + cx(cell)), ITEMS[kind][0], 1.1, 0.9);
+  polys.sort((a, b) => b.d - a.d);
+  paintFill(polys);
+  const beacon = (p, color) => {
+    const a = camPt(cx(p) + .5, cy(p) + .5, cz(p) + .5), b = camPt(cx(p) + .5, cy(p) + .5, cz(p) + 3.5);
+    if (a[2] < near || b[2] < near) return;
+    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath();
+    ctx.moveTo(W / 2 + a[0] / a[2] * focal, H / 2 - a[1] / a[2] * focal); ctx.lineTo(W / 2 + b[0] / b[2] * focal, H / 2 - b[1] / b[2] * focal); ctx.stroke();
+  };
+  if (!fogged) beacon(M.goal, th.goal);
+  ctx.strokeStyle = '#d8e6ee'; ctx.lineWidth = 1; ctx.beginPath();
+  ctx.moveTo(W / 2 - 7, H / 2); ctx.lineTo(W / 2 + 7, H / 2); ctx.moveTo(W / 2, H / 2 - 7); ctx.lineTo(W / 2, H / 2 + 7); ctx.stroke();
+  drawHUD(th, tNow);
+  drawMinimap(th, fogged);
+}
+
+function drawMinimap(th, fogged) {
+  const {sx, sy} = M, pos = G.actor !== null ? G.actor : M.start, z = cz(pos), cs = Math.max(3, Math.min(10, Math.floor(190 / Math.max(sx, sy))));
+  const mw = sx * cs, mh = sy * cs, x0 = W - 16 - mw, y0 = H - 34 - mh;
+  ctx.fillStyle = th.floor; ctx.fillRect(x0 - 4, y0 - 4, mw + 8, mh + 8);
+  ctx.strokeStyle = th.grid; ctx.strokeRect(x0 - 4, y0 - 4, mw + 8, mh + 8);
+  ctx.fillStyle = th.wall_high; ctx.font = '11px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText(`第 ${z} 層`, x0 - 4, y0 - 8);
+  const box = (x, y, inset = 0) => [x0 + (x + inset) * cs, y0 + (sy - 1 - y + inset) * cs, cs * (1 - 2 * inset), cs * (1 - 2 * inset)];
+  const ok = c => !fogged || G.seen.has(c);
+  ctx.fillStyle = mix(th.wall_low, th.wall_high, 0.45);
+  for (let y = 0; y < sy; y++) for (let x = 0; x < sx; x++) { const id = idOf(x, y, z); if (M.wall[id] && ok(id)) ctx.fillRect(...box(x, y)); }
+  if (now() < G.hintUntil) { ctx.fillStyle = HINT_COLOR; for (const h of G.hintCells) if (cz(h) === z) { const b = box(cx(h), cy(h), 0.3); ctx.beginPath(); ctx.ellipse(b[0] + b[2] / 2, b[1] + b[3] / 2, b[2] / 2, b[3] / 2, 0, 0, 7); ctx.fill(); } }
+  for (const c of M.ladderCells) if (cz(c) === z && ok(c)) {
+    const [up, down] = ladderAt(c), b = box(cx(c), cy(c));
+    ctx.fillStyle = LADDER_RAIL; ctx.fillRect(...b); ctx.strokeStyle = LADDER_RUNG; ctx.strokeRect(...b);
+    if (cs >= 6) { ctx.fillStyle = '#2a1800'; ctx.font = `bold ${Math.max(5, cs - 3)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(up && down ? '◆' : up ? '▲' : '▼', b[0] + b[2] / 2, b[1] + b[3] / 2); }
+  }
+  const dot = (id, col, stroke) => { const b = box(cx(id), cy(id), 0.2); ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(b[0] + b[2] / 2, b[1] + b[3] / 2, b[2] / 2, b[3] / 2, 0, 0, 7); ctx.fill(); if (stroke) { ctx.strokeStyle = '#000'; ctx.stroke(); } };
+  for (const [c, kind] of G.items) if (cz(c) === z && ok(c)) dot(c, ITEMS[kind][0], true);
+  for (const [c, kind] of M.traps) if (cz(c) === z && trapVisible(c) && ok(c)) {
+    if (kind === 'spike') { ctx.fillStyle = TRAP_COLORS.spike; ctx.fillRect(...box(cx(c), cy(c), 0.2)); }
+    else { const b = box(cx(c), cy(c), 0.1); ctx.strokeStyle = TRAP_COLORS.warp; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(b[0] + b[2] / 2, b[1] + b[3] / 2, b[2] / 2, b[3] / 2, 0, 0, 7); ctx.stroke(); ctx.lineWidth = 1; }
+  }
+  for (const g of G.gems) if (cz(g) === z && ok(g)) dot(g, th.gem);
+  if (cz(M.start) === z) { ctx.fillStyle = th.start; ctx.fillRect(...box(cx(M.start), cy(M.start), 0.1)); }
+  if (cz(M.goal) === z && !fogged) { ctx.fillStyle = th.goal; ctx.fillRect(...box(cx(M.goal), cy(M.goal), 0.1)); }
+  const px = x0 + (cx(pos) + .5) * cs, py = y0 + (sy - 1 - cy(pos) + .5) * cs, fx = Math.cos(G.fpYaw), fy = -Math.sin(G.fpYaw), qx = -fy, qy = fx;
+  const bx = px - fx * cs * 0.5, by = py - fy * cs * 0.5;
+  ctx.fillStyle = th.player; ctx.strokeStyle = '#000'; ctx.beginPath();
+  ctx.moveTo(px + fx * cs * 0.9, py + fy * cs * 0.9); ctx.lineTo(bx + qx * cs * 0.45, by + qy * cs * 0.45); ctx.lineTo(bx - qx * cs * 0.45, by - qy * cs * 0.45); ctx.closePath(); ctx.fill(); ctx.stroke();
+}
+
+function pill(x, y, w, h, c = 'rgba(8,14,26,.6)') {
+  ctx.fillStyle = c; ctx.beginPath(); ctx.roundRect(x, y, w, h, h / 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1; ctx.stroke();
+}
+function drawHUD(th, tNow) {
+  const pos = G.actor !== null ? G.actor : M.start;
+  let title, hint;
+  if (G.fp) {
+    const facing = ['+X', '+Y', '-X', '-Y'][((Math.round(G.fpYaw / (Math.PI / 2)) % 4) + 4) % 4];
+    title = `第一人稱  |  座標 (${cx(pos)}, ${cy(pos)}, ${cz(pos)})  朝向 ${facing}  |  ${$('theme').value}`;
+    hint = '第一人稱：W/S 前進後退 · A/D 左右平移 · Q/E 下/上 · 拖曳或方向鍵轉頭 · 滾輪調視野 · F 手電筒 · H/G/T 提示 · V 切回俯瞰';
+  } else {
+    title = `3D VIEW  |  ${M.sx} × ${M.sy} × ${M.sz}  |  ${$('theme').value}`;
+    hint = '遊玩：WASD 移動（依畫面方向）· Q/E 下/上 · V 第一人稱 · H/G/T 提示　視角：拖曳旋轉 · 滾輪縮放';
+  }
+  ctx.textBaseline = 'top'; ctx.textAlign = 'left'; ctx.font = 'bold 12px sans-serif'; ctx.fillStyle = th.wall_high; ctx.fillText(title, 16, 14);
+  const row1 = [], row2 = [];
+  if (M.gemHome.size) row1.push(`寶石 ${M.gemHome.size - G.gems.size}/${M.gemHome.size}`);
+  if (G.playing) {
+    const limit = V('limit');
+    row1.push(`難度 ${difficultyName()}`, `提示 ${G.hintsLeft === null ? '∞' : G.hintsLeft}`);
+    if (G.shield) row1.push(`盾 ${G.shield}`);
+    row2.push(`步數 ${G.steps}`, limit ? `剩餘 ${Math.max(0, limit - (tNow - G.tPlay)).toFixed(0)}s` : `時間 ${(tNow - G.tPlay).toFixed(1)}s`, `分數 ${G.score}`);
+  }
+  if (G.fp) row2.push(`距終點 ${Math.abs(cx(pos) - cx(M.goal)) + Math.abs(cy(pos) - cy(M.goal)) + Math.abs(cz(pos) - cz(M.goal))}`);
+  ctx.textAlign = 'right'; ctx.font = 'bold 13px sans-serif';
+  [row1, row2].forEach((row, i) => { if (row.length) { const tx = row.join('    '), w = ctx.measureText(tx).width + 24; pill(W - 16 - w, 8 + i * 30, w, 26); ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillStyle = i ? '#ffd9a0' : '#ffe08a'; ctx.fillText(tx, W - 28, 14 + i * 30); } });
+  if (G.playing) {
+    const maxhp = V('hp'), hx = 16, hy = 38; ctx.font = '22px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    pill(hx - 6, hy - 4, maxhp * 26 + 14 + (G.shield ? 44 : 0), 34);
+    for (let i = 0; i < maxhp; i++) { ctx.fillStyle = i < G.hp ? '#ff4d6d' : '#3a2a35'; ctx.shadowColor = i < G.hp ? '#ff4d6d' : 'transparent'; ctx.shadowBlur = i < G.hp ? 8 : 0; ctx.fillText('♥', hx + i * 26, hy); }
+    ctx.shadowBlur = 0;
+    if (G.shield) { ctx.fillStyle = '#6da8ff'; ctx.font = 'bold 15px sans-serif'; ctx.fillText('🛡×' + G.shield, hx + maxhp * 26 + 4, hy + 4); }
+    const limit = V('limit');
+    if (limit) { const f = clamp(1 - (tNow - G.tPlay) / limit, 0, 1), bw = Math.min(260, W - 40), bx = W - 16 - bw; ctx.fillStyle = 'rgba(8,14,26,.6)'; ctx.fillRect(bx, 66, bw, 6); ctx.fillStyle = f > 0.3 ? '#5eead4' : '#ff6b6b'; ctx.fillRect(bx, 66, bw * f, 6); }
+  }
+  ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.font = '11px sans-serif'; ctx.fillStyle = '#86a9b8'; ctx.fillText(hint, 16, H - 10);
+  const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, G.fp ? 'rgba(0,0,0,.55)' : 'rgba(0,0,0,.35)');
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+  const dtp = Math.min(0.05, Math.max(0.001, tNow - (G.ptime || tNow))); G.ptime = tNow;
+  G.parts = G.parts.filter(q => q.life > 0);
+  for (const q of G.parts) { q.x += q.vx * dtp; q.y += q.vy * dtp; q.vy += 260 * dtp; q.life -= dtp; ctx.globalAlpha = clamp(q.life * 1.6, 0, 1); ctx.fillStyle = q.col; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1; if (G.parts.length) dirty();
+  if (G.flash && tNow < G.flash.until) { ctx.globalAlpha = 0.45 * (G.flash.until - tNow) / (G.flash.until - G.flash.start); ctx.fillStyle = G.flash.col; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; dirty(); }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if (G.playing && G.actor !== null) {
+    const [up, down] = ladderAt(G.actor);
+    if (up || down) { ctx.font = 'bold 18px sans-serif'; pill(W / 2 - 130, H - 82, 260, 34, 'rgba(40,24,4,.75)'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffb347'; ctx.fillText('站在梯子上：' + (up ? '按 E 上樓' : '') + (up && down ? '　' : '') + (down ? '按 Q 下樓' : ''), W / 2, H - 60); }
+  }
+  if (G.msg && tNow < G.msg.until) { ctx.font = 'bold 20px sans-serif'; const w = ctx.measureText(G.msg.text).width + 40; pill(W / 2 - w / 2, 46, w, 38, 'rgba(8,14,26,.72)'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = G.msg.color; ctx.fillText(G.msg.text, W / 2, 65); }
+  if (G.hintMsg && tNow < G.hintUntil) { ctx.font = 'bold 16px sans-serif'; const tx = typeof G.hintMsg === 'function' ? G.hintMsg() : G.hintMsg, w = ctx.measureText(tx).width + 32; pill(W / 2 - w / 2, 92, w, 32, 'rgba(8,14,26,.72)'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = HINT_COLOR; ctx.fillText(tx, W / 2, 108); }
+}
+
+/* ======================================================================
+   輸入、介面
+   ====================================================================== */
+function toggleFP() {
+  G.fp = !G.fp; G.sp = null;
+  if (G.fp) { if (G.actor === null) startPlay(); G.cam = null; $('cv').focus(); banner('第一人稱：WASD 移動、拖曳轉頭、V 切回俯瞰', '#ffe08a', 2.5); }
+  else banner('俯瞰視角');
+  dirty();
+}
+function onKey(e) {
+  if (e.target.tagName === 'INPUT' && e.target.type !== 'checkbox' && e.target.type !== 'range') return;
+  if (e.target.tagName === 'SELECT' || $('modal').style.display === 'flex') return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  const hit = () => { e.preventDefault(); };
+  if (k === 'v') { hit(); toggleFP(); return; }
+  if (k === 'f' && G.fp) { hit(); $('torch').checked = !C('torch'); banner('手電筒 ' + (C('torch') ? '開' : '關'), '#ffe08a', 0.8); refreshDiff(); return; }
+  const hints = {h: hintRoute, g: gemRadar, t: trapDetect};
+  if (hints[k]) { hit(); hints[k](); return; }
+  if (G.fp) {
+    const turn = {arrowleft: [0.12, 0], arrowright: [-0.12, 0], arrowup: [0, 0.1], arrowdown: [0, -0.1]};
+    if (turn[k]) { hit(); G.fpYaw += turn[k][0]; G.yawGoal = null; G.fpPitch = clamp(G.fpPitch + turn[k][1], -1.45, 1.45); dirty(); return; }
+  } else {
+    const cam = {arrowleft: [-0.1, 0], arrowright: [0.1, 0], arrowup: [0, 0.1], arrowdown: [0, -0.1]};
+    if (cam[k]) { hit(); G.yaw += cam[k][0]; G.pitch = clamp(G.pitch + cam[k][1], -1.5, 1.5); dirty(); return; }
+  }
+  if (!G.playing) return;
+  const mv = moveKeys();
+  if (mv[k]) { hit(); movePlayer(mv[k]); }
+}
+window.addEventListener('keydown', onKey);
+
+let drag = null;
+cv.addEventListener('pointerdown', e => { cv.focus(); drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointerup', () => { drag = null; });
+cv.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag[0], dy = e.clientY - drag[1]; drag = [e.clientX, e.clientY];
+  if (G.fp) { G.fpYaw -= dx * 0.008; G.yawGoal = null; G.fpPitch = clamp(G.fpPitch - dy * 0.008, -1.45, 1.45); }
+  else { G.yaw += dx * 0.012; G.pitch = clamp(G.pitch + dy * 0.012, -1.5, 1.5); }
+  dirty();
+});
+cv.addEventListener('wheel', e => {
+  e.preventDefault();
+  const dlt = -e.deltaY / 120;
+  if (G.fp) G.fpZoom = clamp(G.fpZoom * Math.pow(1.08, dlt), 0.6, 2); else G.zoom = clamp(G.zoom * Math.pow(1.12, dlt), 0.25, 4);
+  dirty();
+}, {passive: false});
+
+/* ---------------- 對話框 ---------------- */
+function modal(title, body, buttons, html) {
+  $('mTitle').textContent = title;
+  if (html) $('mBody').innerHTML = body; else $('mBody').textContent = body;
+  const box = $('mBtns'); box.innerHTML = '';
+  for (const [label, fn] of buttons) {
+    const b = document.createElement('button'); b.textContent = label;
+    b.onclick = () => { $('modal').style.display = 'none'; if (fn) fn(); $('cv').focus(); };
+    box.appendChild(b);
+  }
+  $('modal').style.display = 'flex';
+}
+function diffDialog() {
+  const box = document.createElement('div');
+  box.innerHTML = `<div id="dlabel" style="color:#ffd166;font-weight:bold;margin-bottom:8px"></div><div id="dpre" style="display:flex;gap:6px;margin-bottom:8px"></div><div id="dsl"></div>
+    <div style="font-size:12px;color:#b8d6e4;margin-top:8px">戰爭迷霧、手電筒在工具列第二排勾選；寶石、陷阱、道具數量在左側面板調整，改完要按「生成地圖」才會套用到地圖。</div>`;
+  $('mBody').textContent = ''; $('mBody').appendChild(box); $('mTitle').textContent = '難度設定';
+  for (const n of Object.keys(DIFFICULTIES)) { const b = document.createElement('button'); b.textContent = n; b.onclick = () => applyDifficulty(n); $('dpre').appendChild(b); }
+  for (const id of ['hp', 'reveal', 'fogr', 'hints', 'limit']) { const src = $('s_' + id); $('dsl').appendChild(src.parentElement); }
+  $('mBtns').innerHTML = ''; const c = document.createElement('button'); c.textContent = '關閉';
+  c.onclick = () => { for (const id of ['hp', 'reveal', 'fogr', 'hints', 'limit']) $('slhome').appendChild($('s_' + id).parentElement); $('modal').style.display = 'none'; };
+  $('mBtns').appendChild(c); $('modal').style.display = 'flex'; refreshDiff();
+}
+
+/* ---------------- 存檔（與 Python 版 JSON 格式相同） ---------------- */
+function saveMap() {
+  const {sx, sy, sz} = M, tri = id => [cx(id), cy(id), cz(id)];
+  const walls = []; for (let i = 0; i < M.N; i++) if (M.wall[i]) walls.push(tri(i));
+  const ladders = []; for (let i = 0; i < M.N; i++) if (M.ladder[i]) ladders.push(tri(i));
+  const data = {size: [sx, sy, sz], walls, start: tri(M.start), goal: tri(M.goal), seed: M.seed, mode: '立體迷宮', gems: [...M.gemHome].map(tri),
+    theme: $('theme').value, traps: [...M.traps].map(([c, k]) => [...tri(c), k]), ladders, items: [...M.itemsHome].map(([c, k]) => [...tri(c), k])};
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], {type: 'application/json'}));
+  a.download = `dungeon_${sx}x${sy}x${sz}_seed${M.seed}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function loadMap(text) {
+  try {
+    const d = JSON.parse(text), [sx, sy, sz] = d.size;
+    if (![sx, sy, sz].every(Number.isInteger) || !(sx >= 2 && sx <= 24 && sy >= 2 && sy <= 24 && sz >= 2 && sz <= 16 && sx * sy * sz <= 6000)) throw 0;
+    const id = p => { if (!Array.isArray(p) || p.length < 3 || !p.slice(0, 3).every((a, i) => Number.isInteger(a) && a >= 0 && a < [sx, sy, sz][i])) throw 0; return p[0] + sx * (p[1] + sy * p[2]); };
+    const wall = new Uint8Array(sx * sy * sz); for (const p of d.walls) wall[id(p)] = 1;
+    const start = id(d.start), goal = id(d.goal), seed = Number.isInteger(d.seed) ? d.seed : 42;
+    if (start === goal || wall[start] || wall[goal]) throw 0;
+    clearSearch();
+    installMap({sx, sy, sz, wall, start, goal, seed, ladder: null});
+    const layer = sx * sy;
+    if (d.ladders) { M.ladder = new Uint8Array(M.N); for (const p of d.ladders) { const i = id(p); if (wall[i] || p[2] + 1 >= sz || wall[i + layer]) throw 0; M.ladder[i] = 1; } }
+    else M.ladder = buildLadders(sx, sy, sz, wall, start, seed);
+    buildLadderGeo();
+    for (const [k, v] of [['sx', sx], ['sy', sy], ['sz', sz], ['seed', seed]]) $(k).value = v;
+    if (THEMES[d.theme]) $('theme').value = d.theme;
+    if (d.gems) { M.gemHome = new Set(d.gems.map(id).filter(i => !wall[i] && i !== start && i !== goal)); G.gems = new Set(M.gemHome); } else placeGems(seed);
+    if (d.traps) { M.traps = new Map(); for (const t of d.traps) { const i = id(t); if (!['spike', 'warp'].includes(t[3]) || wall[i] || i === start || i === goal) throw 0; if (!M.gemHome.has(i)) M.traps.set(i, t[3]); } } else placeTraps(seed);
+    if (d.items) { M.itemsHome = new Map(); for (const t of d.items) { const i = id(t); if (!ITEMS[t[3]] || wall[i] || i === start || i === goal) throw 0; if (!M.traps.has(i) && !M.gemHome.has(i)) M.itemsHome.set(i, t[3]); } G.items = new Map(M.itemsHome); } else placeItems(seed);
+    refreshStats(); refreshDiff(); banner('已載入地圖');
+  } catch (e) { modal('載入失敗', 'JSON 格式或地圖資料無效。', [['確定']]); }
+}
+
+/* ---------------- 滑桿與初始化 ---------------- */
+const SLIDERS = [
+  ['loops', '迷宮捷徑（打通牆壁 %）', 0, 10, 1], ['gems', '寶石數量', 0, 30, 8], ['traps', '陷阱數量', 0, 20, 5], ['items', '輔助道具數量', 0, 20, 6],
+  ['layer', '顯示到第幾層 (Z 切片)', 0, 8, 8], ['speed', '搜尋動畫速度', 1, 50, 8],
+];
+const DSLIDERS = [['hp', '生命值', 1, 9, 3], ['reveal', '陷阱現形距離（格，0 = 踩到才知道）', 0, 4, 2], ['fogr', '戰爭迷霧視野半徑（格）', 1, 6, 3], ['hints', '提示次數（20 = 無限）', 0, 20, 5], ['limit', '時間限制（秒，0 = 不限時）', 0, 600, 0]];
+function mkSlider(parent, [id, label, min, max, val]) {
+  const d = document.createElement('div'); d.className = 'sl';
+  d.innerHTML = `<div class="t"><span>${label}</span><b id="${id}v">${val}</b></div><input type="range" id="${id}" min="${min}" max="${max}" step="${id === 'limit' ? 10 : 1}" value="${val}">`;
+  parent.appendChild(d);
+  const el = d.querySelector('input'); el.id = id; el.dataset.sid = id; d.querySelector('input').setAttribute('id', id);
+  el.addEventListener('input', () => { $(id + 'v').textContent = el.value; if (id === 'layer') { G.layer = +el.value; dirty(); } if (['hp', 'reveal', 'fogr', 'hints', 'limit'].includes(id)) refreshDiff(); });
+  return d;
+}
+function init() {
+  for (const n of Object.keys(THEMES)) $('theme').add(new Option(n, n));
+  for (const n of [...Object.keys(DIFFICULTIES), '自訂']) $('diff').add(new Option(n, n));
+  for (const s of SLIDERS) mkSlider($('sliders'), s);
+  const home = document.createElement('div'); home.id = 'slhome'; home.hidden = true; document.body.appendChild(home);
+  for (const s of DSLIDERS) { const d = mkSlider(home, s); d.querySelector('input').id = s[0]; d.querySelector('input').parentElement.id = 'w_' + s[0]; }
+  for (const [id] of DSLIDERS) { $(id).parentElement.querySelector('input').setAttribute('data-x', id); const w = $(id); w.id = id; Object.defineProperty(w, 'sid', {value: id}); }
+  // 讓難度對話框可以找到滑桿容器：s_<id> = 輸入元素本身
+  for (const [id] of DSLIDERS) { const el = $(id); const proxy = document.createElement('span'); proxy.id = 's_' + id; proxy.style.display = 'none'; el.parentElement.appendChild(proxy); }
+  $('diff').onchange = () => { if ($('diff').value !== '自訂') applyDifficulty($('diff').value); };
+  $('theme').onchange = dirty;
+  for (const id of ['fx', 'warfog', 'torch', 'avoid', 'sound']) $(id).addEventListener('change', () => { if (['warfog', 'torch'].includes(id)) refreshDiff(); dirty(); });
+  $('torch').addEventListener('change', () => { if (id => 0) refreshDiff(); });
+  $('bSearch').onclick = search; $('bRun').onclick = search; $('bClear').onclick = clearSearch; $('bCompare').onclick = compare;
+  $('bTreasure').onclick = treasureRoute; $('bWalk').onclick = walk; $('bPlay').onclick = startPlay; $('bFP').onclick = toggleFP;
+  $('bHint').onclick = hintRoute; $('bRadar').onclick = gemRadar; $('bDetect').onclick = trapDetect; $('bDiff').onclick = diffDialog;
+  $('bGen').onclick = generate; $('bReset').onclick = () => { if (G.fp) { G.fpPitch = 0; G.fpZoom = 1; } else { G.yaw = 0.75; G.pitch = 0.48; G.zoom = 1; } dirty(); };
+  $('bSeed').onclick = () => { $('seed').value = Math.floor(Math.random() * 1e6); generate(); };
+  $('bSave').onclick = saveMap; $('bLoad').onclick = () => $('file').click();
+  $('file').onchange = e => { const f = e.target.files[0]; if (f) f.text().then(loadMap); e.target.value = ''; };
+  const ic = $('icubes'); for (let i = 0; i < 18; i++) { const e = document.createElement('i'); e.style.cssText = `--s:${20 + Math.random() * 50}px;--l:${Math.random() * 100}%;--d:${9 + Math.random() * 12}s;--w:${-Math.random() * 18}s`; ic.appendChild(e); }
+  const sub = {'簡單': '5 命・提示多', '普通': '3 命・標準', '困難': '迷霧・限時', '地獄': '1 命・手電筒'};
+  const hideIntro = () => { $('intro').classList.add('gone'); setTimeout(() => { $('intro').style.display = 'none'; }, 550); };
+  for (const n of Object.keys(DIFFICULTIES)) { const b = document.createElement('button'); b.className = 'pri'; b.innerHTML = `${n}<small>${sub[n]}</small>`; b.onclick = () => { ac(); hideIntro(); applyDifficulty(n); startPlay(); if (!G.fp) toggleFP(); }; $('ichips').appendChild(b); }
+  $('iLook').onclick = () => { hideIntro(); $('cv').focus(); };
+  for (const b of document.querySelectorAll('#dpad button,#dpad2 button')) b.addEventListener('pointerdown', e => { e.preventDefault(); if (G.playing) { const d = moveKeys()[b.dataset.k]; if (d) movePlayer(d); } });
+  new ResizeObserver(resize).observe($('wrap'));
+  resize(); generate();
+  (function frame() {
+    const t = now();
+    if (G.playing && V('limit') && t - G.tPlay > V('limit')) gameOver('時間到！');
+    if (G.dirty || C('fx') || G.playing || G.fp || G.anim) draw();
+    requestAnimationFrame(frame);
+  })();
+}
+// 讓難度對話框搬動的滑桿容器，與「s_<id>」代理元素對應
+function patchDialog() {}
+init();
+window.DL = {G, get M() { return M; }, solve, generate, startPlay, movePlayer, moveKeys, hintRoute, gemRadar, trapDetect, applyDifficulty, difficultyName, multiplier, reachableCells, buildLadders, generateMaze, treasureRoute, saveMap, loadMap, toggleFP, draw, search, compare};
+</script>
+</body>
+</html>
